@@ -1,0 +1,66 @@
+# =====================================================================
+# Cherie Agent — Local State & Workspace Artifacts
+# =====================================================================
+# Private agent memory, checkpoints, chat sessions, clipboard cache
+.cherie/
+
+# Session exports
+cherie_export.json
+*.export.json
+
+# Local config & profiles (if saved in workspace)
+config_*.json
+config.json
+
+# =====================================================================
+# Environment & Secret Files (Protect API Keys & Credentials)
+# =====================================================================
+.env
+.env.local
+.env.*.local
+*.env
+*.pem
+*.key
+
+# =====================================================================
+# Python Bytecode & Cache
+# =====================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# =====================================================================
+# Virtual Environments
+# =====================================================================
+venv/
+.venv/
+env/
+ENV/
+
+# =====================================================================
+# IDEs & OS Files
+# =====================================================================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# =====================================================================
+# Temporary & Log Files
+# =====================================================================
+*.log
+*.tmp
+*.patch
+tmp/
+temp/
