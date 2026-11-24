@@ -62,5 +62,8 @@ Thumbs.db
 *.log
 *.tmp
 *.patch
+*.mp4
+*.mp3
+*.srt
 tmp/
 temp/

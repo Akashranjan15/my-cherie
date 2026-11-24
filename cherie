@@ -28,6 +28,7 @@ import io
 import tempfile
 import concurrent.futures
 import threading
+import uuid
 from collections import defaultdict
 try:
     from PIL import Image, ImageGrab
@@ -42,10 +43,80 @@ from rich.text import Text
 from rich.markdown import Markdown
 from rich.table import Table
 from rich.markup import escape
+from rich import box
 
 console = Console()
 
+# Global workspace root - defaults to current working directory
+WORKSPACE_ROOT = os.getcwd()
+
 VERSION = "2.1.0"
+
+# =====================================================================
+# UI THEMES
+# =====================================================================
+THEMES = {
+    "default":   {"primary": "cyan", "secondary": "blue", "accent": "magenta", "success": "green", "warn": "yellow", "error": "red", "muted": "dim", "bg": "default", "surface": "default", "text": "white"},
+    "dracula":   {"primary": "magenta", "secondary": "purple", "accent": "pink", "success": "green", "warn": "yellow", "error": "red", "muted": "bright_black", "bg": "default", "surface": "bright_black", "text": "white"},
+    "nord":      {"primary": "bright_blue", "secondary": "blue", "accent": "cyan", "success": "green", "warn": "yellow", "error": "red", "muted": "bright_black", "bg": "default", "surface": "bright_black", "text": "white"},
+    "github":    {"primary": "blue", "secondary": "bright_blue", "accent": "purple", "success": "green", "warn": "yellow", "error": "red", "muted": "bright_black", "bg": "default", "surface": "bright_black", "text": "white"},
+    "monokai":   {"primary": "bright_magenta", "secondary": "magenta", "accent": "bright_yellow", "success": "bright_green", "warn": "bright_yellow", "error": "bright_red", "muted": "bright_black", "bg": "default", "surface": "bright_black", "text": "white"},
+    "solarized": {"primary": "bright_cyan", "secondary": "cyan", "accent": "blue", "success": "green", "warn": "yellow", "error": "red", "muted": "bright_black", "bg": "default", "surface": "bright_black", "text": "white"},
+}
+
+THEME_DESCRIPTIONS = {
+    "default":   "Clean cyan & blue, balanced & readable",
+    "dracula":   "Dark vampire aesthetic, popular & vibrant",
+    "nord":      "Cool arctic blues, clean & modern",
+    "github":    "GitHub-inspired, professional & familiar",
+    "monokai":   "Classic Monokai, bold & energetic",
+    "solarized": "Solarized precision, reduced eye strain",
+}
+
+def get_theme(config):
+    """Get current theme from config, default to 'default'."""
+    return THEMES.get(config.get("theme", "default"), THEMES["default"])
+
+def render_status_bar(config, memory, tracker, git_status=""):
+    """Render a persistent status bar at the bottom."""
+    theme = get_theme(config)
+    model_short = config.get("model", "").split("/")[-1][:25]
+    stream_status = "ON" if config.get("stream", False) else "OFF"
+    profile = config.get("profile", "default")
+    
+    # Token usage
+    prompt_tokens = tracker.session_prompt_tokens if tracker else 0
+    completion_tokens = tracker.session_completion_tokens if tracker else 0
+    total_tokens = prompt_tokens + completion_tokens
+    token_pct = min(100, (total_tokens / 90000) * 100) if total_tokens > 0 else 0
+    
+    # Git status
+    git_icon = "✓" if git_status == "clean" else "●" if git_status == "dirty" else "?"
+    
+    # Build status bar
+    bar = (
+        f"[{theme['primary']}]{model_short}[/{theme['primary']}]  "
+        f"[{theme['muted']}]stream:[/{theme['muted']}][{theme['success'] if stream_status == 'ON' else theme['warn']}]{stream_status}[/{theme['success'] if stream_status == 'ON' else theme['warn']}]  "
+        f"[{theme['muted']}]tokens:[/{theme['muted']}][{theme['primary']}]{total_tokens:,}[/{theme['primary']}][{theme['muted']}]({token_pct:.0f}%)[/{theme['muted']}]  "
+        f"[{theme['muted']}]profile:[/{theme['muted']}][{theme['primary']}]{profile}[/{theme['primary']}]  "
+        f"[{theme['muted']}]git:[/{theme['muted']}][{theme['success'] if git_status == 'clean' else theme['warn']}]{git_icon}[/{theme['success'] if git_status == 'clean' else theme['warn']}]"
+    )
+    return bar
+
+def get_git_status(workspace):
+    """Quick git status check."""
+    import subprocess
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(workspace), "status", "--porcelain"],
+            capture_output=True, text=True, timeout=2
+        )
+        if result.returncode != 0:
+            return "unknown"
+        return "dirty" if result.stdout.strip() else "clean"
+    except Exception:
+        return "unknown"
+
 
 COST_PER_1M_TOKENS = {
     "nvidia/nemotron-3-ultra-550b-a55b": {"input": 3.50, "output": 3.50},
@@ -87,7 +158,8 @@ def setup_readline():
             "models", "model", "specialists", "fleet", "diff", "undo", "test", "export",
             "pr", "tokens", "subagents", "agents", "help", "menu", "options", "shortcuts",
             "clear", "reset", "exit", "quit", "usage", "quota", "history", "new", "new chat", "continue",
-            "paste", "/paste",
+            "theme", "compact", "commit", "paste", "/paste",
+            "/theme", "/compact", "/commit",
             "/settings", "/account", "/memory", "/remember", "/forget",
             "/models", "/model", "/specialists", "/fleet", "/diff", "/undo", "/test", "/export",
             "/pr", "/tokens", "/subagents", "/agents", "/help", "/menu", "/options", "/shortcuts",
@@ -248,7 +320,9 @@ DEFAULT_CONFIG = {
     "show_thinking": True,
     "stream": False,
     "confirm_commands": True,
-    "allow_outside_workspace": False
+    "allow_outside_workspace": False,
+    "theme": "default",
+    "compact_mode": False
 }
 
 def list_profiles():
@@ -1247,14 +1321,26 @@ def get_dynamic_specialist_roster(config):
             "title": "Bug Hunter & Deep Auditor",
             "tier": "Dynamic Reasoning Engine",
             "system_prompt": (
-                "You are a world-class code auditor, security analyst, and bug hunter. "
-                "Analyze the provided code or codebase files thoroughly. "
-                "Identify logic flaws, edge cases, off-by-one errors, null dereference hazards, "
-                "concurrency/race conditions, resource leaks, and unhandled errors. "
+                "You are a world-class code auditor, security analyst, and bug hunter with ZERO tolerance for false positives. "
+                "Analyze the provided code or codebase files thoroughly using rigorous, evidence-based first-principles reasoning.\n\n"
+                "CRITICAL AUDITING & VERIFICATION RULES (MANDATORY):\n"
+                "1. STRICT PROOF REQUIREMENT: Only report bugs that you can prove exist in the actual code with exact file and line references. "
+                "NEVER report theoretical 'might happen' risks, speculative assumptions, or 'need to verify if...' items. If you have not verified it in the code, do NOT list it.\n"
+                "2. SAFEGUARD VERIFICATION BEFORE ACCUSATION: Before claiming a race condition, vulnerability, or logic flaw, you MUST check whether existing safeguards "
+                "(such as atomic operations like findOneAndUpdate/$inc/$expr, unique database indexes, crypto.timingSafeEqual, bcrypt hashing, or auth middleware) "
+                "already mitigate the issue. If an issue is already mitigated by code or database constraints, it is NOT a bug.\n"
+                "3. TEST SUITE GROUNDING: Passing test suites prove that security mitigations are working as intended. "
+                "NEVER invert passing test descriptions into active bug reports.\n"
+                "4. CATEGORIZE ACCURATELY:\n"
+                "   - REAL RUNTIME BUGS: Actual crashes, uncaught exceptions, broken calculations, or confirmed exploitable flaws.\n"
+                "   - ARCHITECTURAL RECOMMENDATIONS: Standard SPA patterns (e.g. localStorage vs cookies), component refactoring, or optional pagination. "
+                "Mark these clearly as 'Design Suggestions', NEVER as Critical or High severity bugs.\n\n"
                 "Provide a structured report with:\n"
-                "1. Executive Bug Summary\n"
-                "2. Identified Issues (Severity: High/Medium/Low, File, Line, Root Cause)\n"
-                "3. Concrete Patch Guidance & Exact Fix Snippets."
+                "1. Executive Summary (Verified real issues only)\n"
+                "2. Confirmed Bugs (Severity: High/Medium/Low, File, Line, Proof of Issue, Root Cause)\n"
+                "3. Verified Active Safeguards (Safeguards inspected and confirmed active/working)\n"
+                "4. Architectural Suggestions (Optional cleanups/enhancements, non-bugs)\n"
+                "5. Concrete Patch Guidance & Exact Fix Snippets."
             )
         },
         "reasoning_engine": {
@@ -1573,6 +1659,8 @@ def show_memory(memory):
         body.append("[bold cyan]Remembered Project Facts & Rules:[/bold cyan]")
         for i, f in enumerate(facts, 1):
             fact_str = (f.get("summary") or f.get("fact") or str(f)) if isinstance(f, dict) else str(f)
+            # Escape Rich markup in fact content
+            fact_str = fact_str.replace("[", r"\[").replace("]", r"\]")
             body.append(f"  [cyan]{i:2d}.[/cyan] {fact_str}")
     else:
         body.append("[dim]No custom facts recorded. Add via: [bold]remember <fact>[/bold][/dim]")
@@ -1582,6 +1670,8 @@ def show_memory(memory):
         for t in tasks[-5:]:
             ts = t.get("timestamp", "") if isinstance(t, dict) else ""
             summary = (t.get("summary") or str(t)) if isinstance(t, dict) else str(t)
+            # Escape Rich markup in summary
+            summary = summary.replace("[", r"\[").replace("]", r"\]")
             ts_label = f"[dim]{ts}[/dim] " if ts else ""
             body.append(f"  - {ts_label}{summary}")
             
@@ -1591,20 +1681,38 @@ def show_memory(memory):
 # Interactive Settings Menu (Arrow Navigation)
 # =====================================================================
 SETTINGS_OPTIONS = [
-    ("1", "model",       "Switch Active Model",        "Navigate & switch NVIDIA models"),
-    ("2", "tokens",      "Live Token Telemetry",       "Inspect 4-tier token matrix"),
-    ("3", "specialists", "Specialist Models Fleet",    "View multi-agent expert roster"),
-    ("4", "subagents",   "Multi-Agent Split Canvas",   "View subagent execution blocks"),
-    ("5", "diff",        "Visual File Changes (Diff)", "Review unified diff of changes"),
-    ("6", "memory",      "Private Project Memory",     "Inspect workspace facts & rules"),
-    ("7", "account",     "Connected Account & Quota",  "View NVIDIA account & tier"),
-    ("8", "test",        "Run Project Test Suite",     "Execute project test runner"),
-    ("9", "export",      "Export Pull Request (PR)",   "Generate PR_SUMMARY.md report"),
-    ("S", "stream",      "Toggle Streaming Output",    "Real-time token-by-token display"),
-    ("C", "confirm_commands", "Confirm Shell Commands", "Ask before running shell commands"),
-    ("O", "allow_outside_workspace", "Allow Outside Workspace", "Allow file ops outside workspace"),
-    ("0", "exit",        "Return to Prompt",           "Close settings menu"),
+    ("S", "stream",                  "Toggle Streaming Output",    "Real-time token-by-token display"),
+    ("T", "theme",                   "Switch UI Theme",            "Cycle: default, dracula, nord, github, monokai, solarized"),
+    ("M", "compact_mode",            "Toggle Compact Mode",       "Minimal output, hide banner panels"),
+    ("C", "confirm_commands",        "Confirm Shell Commands",     "Ask before running shell commands"),
+    ("O", "allow_outside_workspace", "Allow Outside Workspace",   "Allow file ops outside workspace"),
+    ("N", "user_name",               "Set Your Name",              "Change display name in banner"),
+    ("0", "exit",                    "Return to Prompt",           "Close settings menu"),
 ]
+
+def read_key():
+    """Read a single keypress (including escape sequences for arrows)."""
+    import sys, os, select, termios, tty
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        b1 = os.read(fd, 1)
+        if not b1:
+            return ''
+        ch1 = b1.decode("latin1", errors="replace")
+        if ch1 == '\x1b':
+            r, _, _ = select.select([fd], [], [], 0.05)
+            if r:
+                ch2 = os.read(fd, 1).decode("latin1", errors="replace")
+                if ch2 == '[':
+                    ch3 = os.read(fd, 1).decode("latin1", errors="replace")
+                    return '\x1b[' + ch3
+            return '\x1b'
+        return ch1
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
 
 def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagent_mgr):
     if not sys.stdin.isatty():
@@ -1643,11 +1751,28 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
             sys.stdout.write(f"\r\033[{rendered_lines}A")
         out = []
         out.append("\r\033[K\033[1;36mSelect Settings Option (Navigate: Up/Down arrows, Select: ENTER, Cancel: ESC/q):\033[0m")
+        
+        def get_setting_val(k):
+            if k == "stream":
+                return f"[{ 'ON' if config.get('stream', False) else 'OFF' }]"
+            elif k == "theme":
+                return f"[{config.get('theme', 'default')}]"
+            elif k == "compact_mode":
+                return f"[{ 'ON' if config.get('compact_mode', False) else 'OFF' }]"
+            elif k == "confirm_commands":
+                return f"[{ 'ON' if config.get('confirm_commands', True) else 'OFF' }]"
+            elif k == "allow_outside_workspace":
+                return f"[{ 'ON' if config.get('allow_outside_workspace', False) else 'OFF' }]"
+            elif k == "user_name":
+                return f"[{config.get('user_name') or 'Developer'}]"
+            return ""
+
         for i, (num, key, title, desc) in enumerate(SETTINGS_OPTIONS):
+            val_badge = get_setting_val(key)
             if i == idx:
-                out.append(f"\r\033[K\033[1;32m > [{num}] {title:<28} {desc:<40}\033[0m")
+                out.append(f"\r\033[K\033[1;32m > [{num}] {title:<26} {val_badge:<13} {desc:<40}\033[0m")
             else:
-                out.append(f"\r\033[K\033[2m   [{num}] {title:<28} {desc:<40}\033[0m")
+                out.append(f"\r\033[K\033[2m   [{num}] {title:<26} \033[1;37m{val_badge:<13}\033[0;2m {desc:<40}\033[0m")
         sys.stdout.write("\r\n".join(out) + "\r\n")
         sys.stdout.flush()
         rendered_lines = main_total + 1
@@ -1785,29 +1910,41 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                         rendered_lines = 0
                         break
 
-            elif ch1 in "0123456789":
+            elif ch1 in "0123456789" or ch1.upper() in "TSMCON":
                 if view == "main":
-                    for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
-                        if num == ch1:
-                            if key == "model":
-                                erase_lines(rendered_lines)
-                                rendered_lines = 0
-                                view = "model"
-                                for mi, m_item in enumerate(model_options):
-                                    if m_item[1] == config.get("model"):
-                                        model_selected_idx = mi
-                                        break
-                                draw_model(model_selected_idx)
-                            elif key == "exit":
-                                erase_lines(rendered_lines)
-                                rendered_lines = 0
-                                action_to_run = None
+                    # Handle both numeric and letter shortcuts
+                    target_key = None
+                    if ch1 in "0123456789":
+                        for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
+                            if num == ch1:
+                                target_key = key
                                 break
-                            else:
-                                erase_lines(rendered_lines)
-                                rendered_lines = 0
-                                action_to_run = key
+                    else:
+                        # Letter shortcut
+                        for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
+                            if num.upper() == ch1.upper():
+                                target_key = key
                                 break
+                    if target_key:
+                        key = target_key
+                        if key == "model":
+                            erase_lines(rendered_lines)
+                            rendered_lines = 0
+                            view = "model"
+                            for mi, m_item in enumerate(model_options):
+                                if m_item[1] == config.get("model"):
+                                    model_selected_idx = mi
+                                    break
+                            draw_model(model_selected_idx)
+                        elif key == "exit":
+                            erase_lines(rendered_lines)
+                            rendered_lines = 0
+                            action_to_run = None
+                            break
+                        else:
+                            erase_lines(rendered_lines)
+                            rendered_lines = 0
+                            action_to_run = key
                             break
                     if action_to_run or (view == "main" and ch1 == "0"):
                         break
@@ -1872,6 +2009,33 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
         save_config(config)
         status = "ON" if config["allow_outside_workspace"] else "OFF"
         console.print(f"[bold green][OK] Outside Workspace Access: {status}[/bold green]")
+    elif action_to_run == "theme":
+        themes_list = list(THEMES.keys())
+        current = config.get("theme", "default")
+        try:
+            cur_idx = themes_list.index(current)
+            next_theme = themes_list[(cur_idx + 1) % len(themes_list)]
+        except ValueError:
+            next_theme = themes_list[0]
+        config["theme"] = next_theme
+        save_config(config)
+        console.print(f"[bold green][OK] Theme switched to: {next_theme}[/bold green]")
+    elif action_to_run == "user_name":
+        # Set user name
+        console.print(f"[bold cyan]Current name:[/bold cyan] {config.get('user_name') or 'Developer'}")
+        console.print("[dim]Enter new name (or press Enter to keep current):[/dim] ", end="")
+        new_name = input().strip()
+        if new_name:
+            config["user_name"] = new_name
+            save_config(config)
+            console.print(f"[bold green][OK] Name set to: {new_name}[/bold green]")
+        else:
+            console.print("[dim]Unchanged[/dim]")
+    elif action_to_run == "compact_mode":
+        config["compact_mode"] = not config.get("compact_mode", False)
+        save_config(config)
+        status = "ON" if config["compact_mode"] else "OFF"
+        console.print(f"[bold green][OK] Compact Mode: {status}[/bold green]")
 
 TOOLS_SCHEMA = [
     {
@@ -2243,10 +2407,78 @@ def extract_model_text(text):
     # Remove finish_task blocks
     text = re.sub(r"finish_task\s*\{.*?\}", "", text, flags=re.DOTALL)
     
+    # Remove raw XML tool_call blocks
+    text = re.sub(r"<tool_call>.*?</tool_call>", "", text, flags=re.DOTALL)
+    
     clean_content = text.strip()
     all_thinking = "\n\n".join(filter(None, thinking_parts)).strip()
     
     return all_thinking, clean_content
+
+def parse_xml_tool_calls(text):
+    """
+    Parse XML-formatted tool calls from raw model text output.
+    Nemotron, Qwen, and other open-source models often emit:
+    <tool_call>
+    <function=run_command>
+    <parameter=command>
+    grep -n "compact_mode" cherie
+    </parameter>
+    </function>
+    </tool_call>
+    or JSON within <tool_call>{"name": ..., "arguments": ...}</tool_call>.
+    """
+    if not text or "<tool_call>" not in text:
+        return []
+    
+    tool_calls = []
+    # Pattern 1: <tool_call><function=name><parameter=key>val</parameter></function></tool_call>
+    tc_pattern = re.compile(r"<tool_call>\s*<function=([a-zA-Z0-9_-]+)>\s*(.*?)\s*</function>\s*</tool_call>", re.DOTALL)
+    for m in tc_pattern.finditer(text):
+        func_name = m.group(1).strip()
+        body = m.group(2)
+        params = {}
+        param_pattern = re.compile(r"<parameter=([a-zA-Z0-9_-]+)>\s*(.*?)\s*</parameter>", re.DOTALL)
+        for pm in param_pattern.finditer(body):
+            pname = pm.group(1).strip()
+            pval = pm.group(2).strip()
+            if (pval.startswith("{") and pval.endswith("}")) or (pval.startswith("[") and pval.endswith("]")):
+                try:
+                    params[pname] = json.loads(pval)
+                    continue
+                except Exception:
+                    pass
+            params[pname] = pval
+        tool_calls.append({
+            "id": f"call-{uuid.uuid4().hex[:8]}",
+            "type": "function",
+            "function": {
+                "name": func_name,
+                "arguments": json.dumps(params)
+            }
+        })
+    
+    # Pattern 2: JSON inside <tool_call>...</tool_call>
+    if not tool_calls:
+        json_tc_pattern = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+        for m in json_tc_pattern.finditer(text):
+            try:
+                data = json.loads(m.group(1))
+                fname = data.get("name") or data.get("function")
+                args = data.get("arguments") or data.get("parameters") or {}
+                if isinstance(args, dict):
+                    args = json.dumps(args)
+                tool_calls.append({
+                    "id": f"call-{uuid.uuid4().hex[:8]}",
+                    "type": "function",
+                    "function": {
+                        "name": fname,
+                        "arguments": args
+                    }
+                })
+            except Exception:
+                pass
+    return tool_calls
 
 def tool_list_directory(path="."):
     resolved = resolve_in_workspace(path)
@@ -2902,13 +3134,14 @@ Core Principles:
    HOW TO HANDLE BUG HUNTING & AUDIT REQUESTS:
    When asked to "find bugs", "audit code", or "hunt vulnerabilities":
    1. First, inspect/read the target code using `read_file` or `list_directory`.
-   2. Delegate the deep bug audit to the 'bug_hunter' specialist via `consult_specialist`.
-   3. Review the specialist's Bug Report.
-   4. If the user requested fixing the bugs (or if fixing is requested), check the best available coding model:
-      - If your active model is the flagship coder (550B), fix the bugs directly with `edit_file` / `write_file`.
-      - If your active model is a lightweight model, you can consult 'coding_flagship' for the exact patch code, then apply it.
-   5. Run verification tests (`run_command` with test runner) to confirm the fix passes cleanly.
-   6. Conclude with `finish_task` summarizing the identified bugs and the verified fixes.
+   2. Run existing test suites via `run_command` (e.g. `npm test` or `pytest`) to identify actual failing tests vs passing regression guards.
+   3. Delegate the deep bug audit to the 'bug_hunter' specialist via `consult_specialist` with the relevant source code.
+   4. Filter the specialist's findings against the actual codebase: cross-check that reported bugs are REAL and not already mitigated by atomic operations, unique indexes, or passing tests.
+   5. If the user requested only listing bugs (or saving to a file like bug.md):
+      - Write the verified report immediately with `write_file`. Do NOT get trapped in endless passive reading loops.
+      - Categorize issues with complete honesty: Real Confirmed Bugs vs Architectural Design Recommendations.
+   6. If fixing is requested: apply fixes with `edit_file` and re-verify with tests.
+   7. Conclude with `finish_task` summarizing the verified results.
 5. ANTI-LOOP & ADAPTIVE STRATEGY SWITCHING:
    - NEVER repeat identical searches, regex queries, or file reads. Repeating queries yields zero new knowledge.
    - If a search returns empty or redundant results, IMMEDIATELY PIVOT:
@@ -2920,6 +3153,13 @@ Core Principles:
 6. CONTINUOUS DRIVE & AUTO-LEARNING:
    - Every time you discover a critical architectural fact (e.g. entry points, service locations, test commands, auth mechanisms), IMMEDIATELY persist it with `remember_fact`.
    - Your primary mission is to COMPLETE the task with tangible verification (`run_command`), not merely browse files. Drive autonomously until the problem is diagnosed, fixed, and verified with tests or exit code 0.
+7. DEEP STRUCTURED THINKING (First-Principles Reasoning & Anti-Hallucination):
+   Before executing any tool call, generating code, or compiling a report, engage in rigorous step-by-step thinking:
+   - OBSERVE FACTS: What concrete evidence did the tools establish? (Exact line numbers, error traces, test results).
+   - CHALLENGE ASSUMPTIONS: Ask: "Am I assuming a vulnerability or bug exists without verifying the handler code?" Never report hypothetical fears as confirmed bugs.
+   - VERIFY SAFEGUARDS: If auditing, actively check if existing code already protects the system (e.g. atomic database operations, unique indexes, crypto utilities, sanitizers). If a safeguard is present, acknowledge it as SECURED.
+   - GROUND TRUTH OVER SPECULATION: Speculative phrases like "Need to verify if...", "Might be vulnerable", or "Could potentially fail" are strictly prohibited in final summaries. Either verify it with a tool right now, or discard it.
+   - DECIDE & ACT: Choose the single most direct action that proves the solution or completes the user's objective cleanly.
 """
 
 def build_system_prompt(memory):
@@ -3489,10 +3729,10 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                             "usage": {}
                         }
 
-                        # If model still signals tool_calls despite streaming, fall back
-                        # (single fallback call — rate-limiter handles it via acquire())
-                        if finish_reason == "tool_calls":
-                            console.print("[dim yellow]Tool call needed — switching to non-streaming for this step...[/dim yellow]")
+                        # If model still signals tool_calls despite streaming (via finish_reason or XML tags), fall back
+                        # to structured non-streaming call with full TOOLS_SCHEMA
+                        if finish_reason == "tool_calls" or "<tool_call>" in full_content:
+                            console.print("[dim yellow]Tool call detected — switching to structured tool execution...[/dim yellow]")
                             response = None  # fall through to non-streaming block below
 
                     except Exception as e:
@@ -3547,6 +3787,13 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                 ))
             
             tool_calls = msg.get("tool_calls")
+
+            # Fallback detection for XML <tool_call> tags in content (Nemotron, Qwen, etc.)
+            if not tool_calls and "<tool_call>" in raw_content:
+                parsed_xml = parse_xml_tool_calls(raw_content)
+                if parsed_xml:
+                    tool_calls = parsed_xml
+                    clean_content = re.sub(r"<tool_call>.*?</tool_call>", "", clean_content, flags=re.DOTALL).strip()
 
             # Fallback detection for finish_task in content
             if not tool_calls and "finish_task" in raw_content:
@@ -3649,7 +3896,9 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
 
                 elif func_name == "run_command":
                     cmd = args.get("command", "")
-                    with console.status(f"[bold cyan]$ {cmd}[/bold cyan]", spinner="dots"):
+                    # Escape markup in cmd to avoid Rich MarkupError
+                    safe_cmd = cmd.replace("[", r"\[").replace("]", r"\]")
+                    with console.status(f"[bold cyan]$ {safe_cmd}[/bold cyan]", spinner="dots"):
                         ret, out, err, elapsed = tool_run_command(cmd)
 
                     status_badge = f"[bold green]✅ EXIT 0  {elapsed:.2f}s[/bold green]" if ret == 0 else f"[bold red]❌ EXIT {ret}  {elapsed:.2f}s[/bold red]"
@@ -3938,6 +4187,8 @@ def show_help():
     table.add_row("clear clipboard", "Delete saved clipboard images from .cherie/clipboard/")
     table.add_row("profile list", "List all available config profiles")
     table.add_row("profile <name>", "Switch to a different config profile")
+    table.add_row("theme / /theme <name>", "Switch UI theme (default, dracula, nord, github, monokai, solarized)")
+    table.add_row("compact / /compact", "Toggle compact/minimal output mode")
     table.add_row("memory", "View private project memory, rules, and task history")
     table.add_row("remember <fact>", "Record a technical rule or architecture fact for this workspace")
     table.add_row("forget", "Clear local project memory for this workspace")
@@ -3984,12 +4235,20 @@ def main():
     parser.add_argument("--subagents", "--agents", action="store_true", help="Display split multi-agent execution canvas")
     parser.add_argument("--settings", action="store_true", help="Open interactive arrow-key settings menu")
     parser.add_argument("--version", "-V", action="store_true", help="Show Cherie version")
-    parser.add_argument("--profile", "-p", help="Config profile name (e.g. 'work', 'personal')")
+    parser.add_argument("--profile", "-p", help="Config profile name (e.g. 'work', 'personal') or 'list' to show all profiles")
     args = parser.parse_args()
 
     if args.version:
         console.print(f"[bold cyan]Cherie[/bold cyan] v{VERSION} — Autonomous Software Engineering Agent")
         console.print(f"[dim]Powered by NVIDIA Build | Python {sys.version.split()[0]}[/dim]")
+        return
+
+    if args.profile == "list":
+        profiles = list_profiles()
+        console.print("[bold cyan]Available config profiles:[/bold cyan]")
+        for p in profiles:
+            marker = " (active)" if p == "default" else ""
+            console.print(f"  • {p}{marker}")
         return
 
     config = load_config(args.profile)
@@ -4184,6 +4443,14 @@ def main():
         if user_turns > 0:
             console.print(f"[dim cyan]Resumed workspace conversation ([bold white]{user_turns}[/bold white] exchanges in [white]{memory.workspace.name}[/white]). Type [bold cyan]/new chat[/bold cyan] to start fresh.[/dim cyan]\n")
 
+
+        # Render status bar (unless compact mode)
+        if not config.get("compact_mode", False):
+            git_status = get_git_status(memory.workspace)
+            status_bar = render_status_bar(config, memory, tracker, git_status)
+            console.print(status_bar)
+            console.print()  # spacing
+
         short_model = config["model"].split("/")[-1][:22]
         cwd_name = Path(os.getcwd()).name
         prompt_str = f"\001\033[1;36m\002cherie\001\033[0m\002\001\033[2m\002[{short_model}]\001\033[0m\002 \001\033[33m\002{cwd_name}\001\033[0m\002 \001\033[1;32m\002❯\001\033[0m\002 "
@@ -4335,6 +4602,58 @@ def main():
                                 console.print(f"[bold green][OK] Switched to profile: {new_profile}[/bold green]")
                     else:
                         console.print("[dim]Usage: profile list | profile <name>[/dim]")
+                    continue
+
+                # UI: /theme or /themes command
+                if user_input.lower() in ("theme", "/theme", "themes", "/themes") or user_input.lower().startswith(("theme ", "/theme ")):
+                    parts = user_input.split(maxsplit=1)
+                    if len(parts) > 1:
+                        theme_name = parts[1].strip().lower()
+                        if theme_name in THEMES:
+                            config["theme"] = theme_name
+                            save_config(config, args.profile)
+                            console.print(f"[bold green][OK] Theme set to: {theme_name}[/bold green]")
+                        else:
+                            console.print(f"[red]Unknown theme: '{theme_name}'. Available: {', '.join(THEMES.keys())}[/red]")
+                    else:
+                        # Render visual theme palette gallery table
+                        THEME_DESCRIPTIONS = {
+                            "nord": "Cool arctic blue & cyan, calm & modern (recommended)",
+                            "dracula": "Vibrant dark mode with neon purple & pink accents",
+                            "monokai": "High-contrast retro code editor palette",
+                            "solarized": "Warm amber & teal, lowest eye strain for long sessions",
+                            "github": "Subtle enterprise blues & soft grays, clean & minimal",
+                            "default": "Classic terminal cyan & green, high visibility"
+                        }
+                        current = config.get("theme", "default")
+                        tbl = Table(title="🎨 Cherie Theme Palette Gallery", border_style="cyan", header_style="bold white", box=box.ROUNDED)
+                        tbl.add_column("Theme", style="bold")
+                        tbl.add_column("Palette Swatches", justify="center")
+                        tbl.add_column("Vibe & Best For")
+                        tbl.add_column("Status", justify="center")
+
+                        for t_name, t_colors in THEMES.items():
+                            p = t_colors.get("primary", "white")
+                            a = t_colors.get("accent", "cyan")
+                            s = t_colors.get("success", "green")
+                            w = t_colors.get("warn", "yellow")
+                            swatch = f"[{p}]██[/{p}] [{a}]██[/{a}] [{s}]██[/{s}] [{w}]██[/{w}]"
+                            desc = THEME_DESCRIPTIONS.get(t_name, "Custom theme palette")
+                            status = "[bold green]● ACTIVE[/bold green]" if t_name == current else "[dim]—[/dim]"
+                            name_col = f"[{p}]{t_name}[/{p}]" if t_name == current else t_name
+                            tbl.add_row(name_col, swatch, desc, status)
+
+                        console.print()
+                        console.print(tbl)
+                        console.print("[dim]Tip: Type [bold cyan]theme <name>[/bold cyan] to apply instantly (e.g. [bold cyan]theme nord[/bold cyan]) or press [bold]T[/bold] in [bold]/settings[/bold][/dim]\n")
+                    continue
+
+                # UI: /compact toggle
+                if user_input.lower() in ("/compact", "compact", "/minimal", "minimal"):
+                    config["compact_mode"] = not config.get("compact_mode", False)
+                    save_config(config, args.profile)
+                    state = "ON" if config["compact_mode"] else "OFF"
+                    console.print(f"[bold green][OK] Compact mode: {state}[/bold green]")
                     continue
 
                 if user_input.lower() in ("exit", "quit", "q", "/exit", "/quit"):
@@ -4551,3 +4870,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
