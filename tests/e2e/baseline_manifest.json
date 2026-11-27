@@ -1,0 +1,5620 @@
+{
+  "assignments": {
+    "BASE_SYSTEM_PROMPT": {
+      "end_lineno": 5446,
+      "lineno": 5379,
+      "value_sha256": "b1eaaca4e9425430935ffae3fcb3c3c713172e5223556e3a6ce60a7a54f7fa3a",
+      "value_type": "Constant"
+    },
+    "CONFIG_DIR": {
+      "end_lineno": 243,
+      "lineno": 243,
+      "value_sha256": "0adb59713e08a016f07ebc2ed016e9019d86bdc1366c4cf0ec557cc62b6651e1",
+      "value_type": "BinOp"
+    },
+    "CONFIG_PATH": {
+      "end_lineno": 244,
+      "lineno": 244,
+      "value_sha256": "d19672d2ea2d0b07fbddcc9491c5579c087c569be1c8061bb0fa0c46f6df7bce",
+      "value_type": "BinOp"
+    },
+    "COST_PER_1M_TOKENS": {
+      "end_lineno": 241,
+      "lineno": 235,
+      "value_sha256": "2da3d573663e766e46681ac06a9b46de268d84e1b1751d76cf1494a94610e99c",
+      "value_type": "Dict"
+    },
+    "DEFAULT_CONFIG": {
+      "end_lineno": 576,
+      "lineno": 565,
+      "value_sha256": "c9a38b3a5c0470930de7000cde84acf072be80110f4398d564841aee183a9e17",
+      "value_type": "Dict"
+    },
+    "HEALTH_CACHE_FILE": {
+      "end_lineno": 2784,
+      "lineno": 2784,
+      "value_sha256": "685c3f8e73345dd3e80de01f11328902f11a917a517ae8587faac757a0d7a509",
+      "value_type": "BinOp"
+    },
+    "HISTORY_FILE": {
+      "end_lineno": 246,
+      "lineno": 246,
+      "value_sha256": "8a9332102009bda4e7f132fc749edb41c94f44af92086c5a1064fc26aae7edd0",
+      "value_type": "BinOp"
+    },
+    "LEGACY_CONFIG_PATH": {
+      "end_lineno": 245,
+      "lineno": 245,
+      "value_sha256": "7f2ce21d0a81f0f7d00956e45fcce31c51834ed6edbbed3be99497cc461db3b0",
+      "value_type": "BinOp"
+    },
+    "NVIDIA_RATE_LIMITER": {
+      "end_lineno": 2509,
+      "lineno": 2509,
+      "value_sha256": "8c35f52342b3d47e9b59a88af93522bdd5925efd657e3ec323f07e4cb506b35c",
+      "value_type": "Call"
+    },
+    "SESSION_FILE": {
+      "end_lineno": 247,
+      "lineno": 247,
+      "value_sha256": "9c7010d1a02bbcaad1ec41b7f75f372c6769898f633abfa35f1f66c8a39cbfde",
+      "value_type": "BinOp"
+    },
+    "SETTINGS_OPTIONS": {
+      "end_lineno": 3497,
+      "lineno": 3489,
+      "value_sha256": "eda42fffa485130d2172ccf2d699c25fdbb6a17a2a69561133d9401f851d6a71",
+      "value_type": "List"
+    },
+    "SLASH_COMMANDS_META": {
+      "end_lineno": 429,
+      "lineno": 403,
+      "value_sha256": "11819b09bb61bd694dd8bca0ddc025284b481b3718c77030991c8b3673caec82",
+      "value_type": "List"
+    },
+    "THEMES": {
+      "end_lineno": 111,
+      "lineno": 62,
+      "value_sha256": "89827482f8e378a4280b03a5a1741f82e9c1ca52cbc4f69a08ed5eca337f3cf1",
+      "value_type": "Dict"
+    },
+    "THEME_DESCRIPTIONS": {
+      "end_lineno": 120,
+      "lineno": 113,
+      "value_sha256": "ff14d985f784d62533770ff1f11f964717d6e5d3802353da0c4203cfbff8a659",
+      "value_type": "Dict"
+    },
+    "TOOLS_SCHEMA": {
+      "end_lineno": 4284,
+      "lineno": 3921,
+      "value_sha256": "dcd09595a4919b23bc6c71d24040b99c1e968de3aa1008f39d1e3c2cddbd08ba",
+      "value_type": "List"
+    },
+    "VERSION": {
+      "end_lineno": 57,
+      "lineno": 57,
+      "value_sha256": "dbee57d16f3f26f1ad1002e5f394a76e37b1d472e9d11dd7eaa5221d0b1ea656",
+      "value_type": "Constant"
+    },
+    "WORKSPACE_ROOT": {
+      "end_lineno": 55,
+      "lineno": 55,
+      "value_sha256": "c6df53656b0c7511d9b6685350fb9258b86154b9b53e1e071c59720905961253",
+      "value_type": "Call"
+    },
+    "_DEV_CODE_EXTS": {
+      "end_lineno": 1990,
+      "lineno": 1986,
+      "value_sha256": "ba9abf31756b9f589aad039dc5e7222c44abbe7eaf1b000f90449733642efde2",
+      "value_type": "Set"
+    },
+    "_GROUNDING_BUG_SECTIONS": {
+      "end_lineno": 735,
+      "lineno": 733,
+      "value_sha256": "fcce97b4af18bd908f410d374799755fc83d9e3919985b5f95204fb5d2071f0e",
+      "value_type": "Tuple"
+    },
+    "_GROUNDING_IGNORE_DIRS": {
+      "end_lineno": 727,
+      "lineno": 727,
+      "value_sha256": "cb9b6d9a40bc721d983099976e795d63b7d509dc89c43c95f5e275c238b227ef",
+      "value_type": "Set"
+    },
+    "_GROUNDING_SKIP_SECTIONS": {
+      "end_lineno": 732,
+      "lineno": 728,
+      "value_sha256": "f9116573f7763d6f704d355cecd45c87e10bbfe5554f0f085dad1cd6a5cecaec",
+      "value_type": "Tuple"
+    },
+    "_GROUNDING_SKIP_TOKENS": {
+      "end_lineno": 749,
+      "lineno": 736,
+      "value_sha256": "3c6ca72ec98987660fab482a0d78bd0fef83ed349415f16ff0e900ba672c4a94",
+      "value_type": "Set"
+    },
+    "_NEGATIVE_CLAIM_RE": {
+      "end_lineno": 1098,
+      "lineno": 1090,
+      "value_sha256": "e0ae97c6306562d1a93c3924b60bbeb4fc5d2bbf0a6adaad9f21b9e5fa5dc51c",
+      "value_type": "Call"
+    },
+    "_PLAN_LOCAL_HOSTS": {
+      "end_lineno": 1745,
+      "lineno": 1745,
+      "value_sha256": "ddb9705154187489483a8b7b0c593e284fe95bce223cf3c8ba1cadc8bbf0d581",
+      "value_type": "Set"
+    },
+    "_PT_SESSIONS": {
+      "end_lineno": 456,
+      "lineno": 456,
+      "value_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "value_type": "Dict"
+    },
+    "_SEARCH_STOPWORDS": {
+      "end_lineno": 4627,
+      "lineno": 4621,
+      "value_sha256": "00a6dc81dab30ac43e9fb57757f72554312910a85dfd5c04091b911163b0be10",
+      "value_type": "Set"
+    },
+    "_SOURCE_EXTS": {
+      "end_lineno": 750,
+      "lineno": 750,
+      "value_sha256": "04ea871adb74506e8982e6f8a5776dfcd5dd628738db7d1560646bcaa5ebea4a",
+      "value_type": "Tuple"
+    },
+    "console": {
+      "end_lineno": 52,
+      "lineno": 52,
+      "value_sha256": "acd20330602537047be990ec8f31ede16f413f190fcd871e37599fed7172deb4",
+      "value_type": "Call"
+    }
+  },
+  "classes": {
+    "ChatSessionManager": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 5999,
+      "lineno": 5921,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "workspace"
+            ],
+            "defaults": [
+              "None"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 5938,
+          "is_async": false,
+          "lineno": 5922,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self, workspace=None):"
+        },
+        "clear_session": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Clears active conversation for a fresh start (/new chat) in this workspace.",
+          "docstring_sha256": "3c512060284482f1dbe5685462f5c1418bd0fb7bab9d680ab2026e50ad4c617a",
+          "end_lineno": 5999,
+          "is_async": false,
+          "lineno": 5993,
+          "name": "clear_session",
+          "returns": null,
+          "signature": "def clear_session(self):"
+        },
+        "load_session": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "current_workspace",
+              "memory"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "\n        Loads the active persistent conversation strictly scoped to this workspace.\n        Always updates with fresh workspace-specific system prompt and anchor.\n        Returns (history, last_workspace, user_turns_count).\n        ",
+          "docstring_sha256": "af3152195f2eaee6bca3100c2c1a4841f3ddde4269e9b1ae81377ab8e4ae5d39",
+          "end_lineno": 5971,
+          "is_async": false,
+          "lineno": 5940,
+          "name": "load_session",
+          "returns": null,
+          "signature": "def load_session(self, current_workspace, memory):"
+        },
+        "save_session": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "history",
+              "current_workspace"
+            ],
+            "defaults": [
+              "None"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Persists active conversation scoped strictly to this workspace.",
+          "docstring_sha256": "4361f8d13439c4317b0cb96add51b594698ba79858a4528cc88142575b549b86",
+          "end_lineno": 5991,
+          "is_async": false,
+          "lineno": 5973,
+          "name": "save_session",
+          "returns": null,
+          "signature": "def save_session(self, history, current_workspace=None):"
+        }
+      },
+      "name": "ChatSessionManager"
+    },
+    "CheckpointManager": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2218,
+      "lineno": 2087,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "workspace"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2095,
+          "is_async": false,
+          "lineno": 2088,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self, workspace):"
+        },
+        "_load_history": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2174,
+          "is_async": false,
+          "lineno": 2168,
+          "name": "_load_history",
+          "returns": null,
+          "signature": "def _load_history(self):"
+        },
+        "_save_history": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "history"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2180,
+          "is_async": false,
+          "lineno": 2176,
+          "name": "_save_history",
+          "returns": null,
+          "signature": "def _save_history(self, history):"
+        },
+        "save_snapshot": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "file_path",
+              "moved_to"
+            ],
+            "defaults": [
+              "None"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2133,
+          "is_async": false,
+          "lineno": 2097,
+          "name": "save_snapshot",
+          "returns": null,
+          "signature": "def save_snapshot(self, file_path, moved_to=None):"
+        },
+        "show_session_diff": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2218,
+          "is_async": false,
+          "lineno": 2182,
+          "name": "show_session_diff",
+          "returns": null,
+          "signature": "def show_session_diff(self):"
+        },
+        "undo": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2166,
+          "is_async": false,
+          "lineno": 2135,
+          "name": "undo",
+          "returns": null,
+          "signature": "def undo(self):"
+        }
+      },
+      "name": "CheckpointManager"
+    },
+    "ProjectMemory": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2340,
+      "lineno": 2223,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "workspace_path"
+            ],
+            "defaults": [
+              "None"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2233,
+          "is_async": false,
+          "lineno": 2224,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self, workspace_path=None):"
+        },
+        "_ensure_gitignore": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2247,
+          "is_async": false,
+          "lineno": 2235,
+          "name": "_ensure_gitignore",
+          "returns": null,
+          "signature": "def _ensure_gitignore(self):"
+        },
+        "_load": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2265,
+          "is_async": false,
+          "lineno": 2249,
+          "name": "_load",
+          "returns": null,
+          "signature": "def _load(self):"
+        },
+        "add_fact": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "fact_text"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2290,
+          "is_async": false,
+          "lineno": 2276,
+          "name": "add_fact",
+          "returns": null,
+          "signature": "def add_fact(self, fact_text):"
+        },
+        "add_lesson": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "trigger",
+              "mistake_or_issue",
+              "correction_rule"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Add a self-improvement lesson to memory.",
+          "docstring_sha256": "03ed640a5b4c1fb155588ee395eb0ed0c1d0e97f7f37faec3a47c0a4b545bc88",
+          "end_lineno": 2324,
+          "is_async": false,
+          "lineno": 2309,
+          "name": "add_lesson",
+          "returns": null,
+          "signature": "def add_lesson(self, trigger, mistake_or_issue, correction_rule):"
+        },
+        "clear": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2307,
+          "is_async": false,
+          "lineno": 2303,
+          "name": "clear",
+          "returns": null,
+          "signature": "def clear(self):"
+        },
+        "get_sim_prompt_block": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Format all SIM lessons into a clean prompt block for system prompt injection.",
+          "docstring_sha256": "f14d847f5758804d7d0652fc49de2b7a844cfa67c2765f5eafff3cb9ec88e8dd",
+          "end_lineno": 2340,
+          "is_async": false,
+          "lineno": 2326,
+          "name": "get_sim_prompt_block",
+          "returns": null,
+          "signature": "def get_sim_prompt_block(self):"
+        },
+        "record_task": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "summary"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2301,
+          "is_async": false,
+          "lineno": 2292,
+          "name": "record_task",
+          "returns": null,
+          "signature": "def record_task(self, summary):"
+        },
+        "save": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2274,
+          "is_async": false,
+          "lineno": 2267,
+          "name": "save",
+          "returns": null,
+          "signature": "def save(self):"
+        }
+      },
+      "name": "ProjectMemory"
+    },
+    "SlidingWindowRateLimiter": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": "\n    Client-side sliding window rate limiter enforcing NVIDIA Build's 40 RPM limit.\n    Caps calls at 35 RPM and enforces a 1.5s minimum cooldown between consecutive API responses.\n    ",
+      "docstring_sha256": "580e2e2a1c4ec4a95358794f111e4936b8d9b5adfb38792b0de774d9a40085d8",
+      "end_lineno": 2507,
+      "lineno": 2431,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "max_rpm",
+              "min_interval"
+            ],
+            "defaults": [
+              "38",
+              "1.5"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2442,
+          "is_async": false,
+          "lineno": 2436,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self, max_rpm=38, min_interval=1.5):"
+        },
+        "acquire": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2507,
+          "is_async": false,
+          "lineno": 2463,
+          "name": "acquire",
+          "returns": null,
+          "signature": "def acquire(self):"
+        },
+        "get_status": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2448,
+          "is_async": false,
+          "lineno": 2444,
+          "name": "get_status",
+          "returns": null,
+          "signature": "def get_status(self):"
+        },
+        "record_429": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "cooldown_seconds"
+            ],
+            "defaults": [
+              "15.0"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Record when server returns HTTP 429. Enforces immediate system-wide cooldown.",
+          "docstring_sha256": "a32869853c9b165e7bfbb3116480db3967248967cbf917bd7180aecefeac08eb",
+          "end_lineno": 2461,
+          "is_async": false,
+          "lineno": 2455,
+          "name": "record_429",
+          "returns": null,
+          "signature": "def record_429(self, cooldown_seconds=15.0):"
+        },
+        "record_done": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": "Record when an API call finishes so burst spacing measures between responses.",
+          "docstring_sha256": "4f2cf92748cf0ad9e3847c22896dda13475d831009cf21a8cae50a5ac149ff12",
+          "end_lineno": 2453,
+          "is_async": false,
+          "lineno": 2450,
+          "name": "record_done",
+          "returns": null,
+          "signature": "def record_done(self):"
+        }
+      },
+      "name": "SlidingWindowRateLimiter"
+    },
+    "SubagentManager": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 5916,
+      "lineno": 5837,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 5839,
+          "is_async": false,
+          "lineno": 5838,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self):"
+        },
+        "record": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "role",
+              "title",
+              "model",
+              "origin_step",
+              "origin_prompt",
+              "task_given",
+              "output_summary",
+              "tokens",
+              "duration"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 5854,
+          "is_async": false,
+          "lineno": 5841,
+          "name": "record",
+          "returns": null,
+          "signature": "def record(self, role, title, model, origin_step, origin_prompt, task_given, output_summary, tokens, duration):"
+        },
+        "render_split_view": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "current_origin_prompt",
+              "current_step"
+            ],
+            "defaults": [
+              "''",
+              "1"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 5916,
+          "is_async": false,
+          "lineno": 5856,
+          "name": "render_split_view",
+          "returns": null,
+          "signature": "def render_split_view(self, current_origin_prompt='', current_step=1):"
+        }
+      },
+      "name": "SubagentManager"
+    },
+    "TokenTracker": {
+      "bases": [],
+      "class_attributes": [],
+      "condition_context": null,
+      "conditional": false,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2776,
+      "lineno": 2514,
+      "methods": {
+        "__init__": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "workspace",
+              "config"
+            ],
+            "defaults": [
+              "None",
+              "None"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2565,
+          "is_async": false,
+          "lineno": 2515,
+          "name": "__init__",
+          "returns": null,
+          "signature": "def __init__(self, workspace=None, config=None):"
+        },
+        "_load_json": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "path",
+              "defaults"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2580,
+          "is_async": false,
+          "lineno": 2572,
+          "name": "_load_json",
+          "returns": null,
+          "signature": "def _load_json(self, path, defaults):"
+        },
+        "_mask_key": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "key"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2570,
+          "is_async": false,
+          "lineno": 2567,
+          "name": "_mask_key",
+          "returns": null,
+          "signature": "def _mask_key(self, key):"
+        },
+        "_save_json": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "path",
+              "data"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2588,
+          "is_async": false,
+          "lineno": 2582,
+          "name": "_save_json",
+          "returns": null,
+          "signature": "def _save_json(self, path, data):"
+        },
+        "_sync_to_disk": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2678,
+          "is_async": false,
+          "lineno": 2666,
+          "name": "_sync_to_disk",
+          "returns": null,
+          "signature": "def _sync_to_disk(self):"
+        },
+        "add": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "usage",
+              "elapsed",
+              "reasoning_text"
+            ],
+            "defaults": [
+              "0.0",
+              "''"
+            ],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2664,
+          "is_async": false,
+          "lineno": 2614,
+          "name": "add",
+          "returns": null,
+          "signature": "def add(self, usage, elapsed=0.0, reasoning_text=''):"
+        },
+        "completion_tokens": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2596,
+          "is_async": false,
+          "lineno": 2595,
+          "name": "completion_tokens",
+          "returns": null,
+          "signature": "def completion_tokens(self):"
+        },
+        "estimate_cost": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2702,
+          "is_async": false,
+          "lineno": 2697,
+          "name": "estimate_cost",
+          "returns": null,
+          "signature": "def estimate_cost(self):"
+        },
+        "finalize": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2695,
+          "is_async": false,
+          "lineno": 2680,
+          "name": "finalize",
+          "returns": null,
+          "signature": "def finalize(self):"
+        },
+        "prompt_tokens": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2592,
+          "is_async": false,
+          "lineno": 2591,
+          "name": "prompt_tokens",
+          "returns": null,
+          "signature": "def prompt_tokens(self):"
+        },
+        "reasoning_tokens": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2600,
+          "is_async": false,
+          "lineno": 2599,
+          "name": "reasoning_tokens",
+          "returns": null,
+          "signature": "def reasoning_tokens(self):"
+        },
+        "requests": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2608,
+          "is_async": false,
+          "lineno": 2607,
+          "name": "requests",
+          "returns": null,
+          "signature": "def requests(self):"
+        },
+        "show_summary": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2776,
+          "is_async": false,
+          "lineno": 2704,
+          "name": "show_summary",
+          "returns": null,
+          "signature": "def show_summary(self):"
+        },
+        "total_time": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2612,
+          "is_async": false,
+          "lineno": 2611,
+          "name": "total_time",
+          "returns": null,
+          "signature": "def total_time(self):"
+        },
+        "total_tokens": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [
+            "property"
+          ],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 2604,
+          "is_async": false,
+          "lineno": 2603,
+          "name": "total_tokens",
+          "returns": null,
+          "signature": "def total_tokens(self):"
+        }
+      },
+      "name": "TokenTracker"
+    },
+    "_CherieSlashCompleter": {
+      "bases": [
+        "Completer"
+      ],
+      "class_attributes": [],
+      "condition_context": "try_prompt_toolkit",
+      "conditional": true,
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 452,
+      "lineno": 439,
+      "methods": {
+        "get_completions": {
+          "args": {
+            "annotations": {},
+            "args": [
+              "self",
+              "document",
+              "complete_event"
+            ],
+            "defaults": [],
+            "kw_defaults": [],
+            "kwarg": null,
+            "kwonlyargs": [],
+            "posonlyargs": [],
+            "vararg": null
+          },
+          "decorators": [],
+          "docstring": null,
+          "docstring_sha256": null,
+          "end_lineno": 452,
+          "is_async": false,
+          "lineno": 440,
+          "name": "get_completions",
+          "returns": null,
+          "signature": "def get_completions(self, document, complete_event):"
+        }
+      },
+      "name": "_CherieSlashCompleter"
+    }
+  },
+  "cli_flags": [
+    {
+      "args": [
+        "task"
+      ],
+      "kwargs": {
+        "help": "Task description or query for Cherie",
+        "nargs": "*"
+      },
+      "lineno": 7091
+    },
+    {
+      "args": [
+        "--model",
+        "-m"
+      ],
+      "kwargs": {
+        "help": "NVIDIA or custom OpenAI-compatible model to use"
+      },
+      "lineno": 7092
+    },
+    {
+      "args": [
+        "--key",
+        "-k"
+      ],
+      "kwargs": {
+        "help": "API Key"
+      },
+      "lineno": 7093
+    },
+    {
+      "args": [
+        "--base-url",
+        "-u"
+      ],
+      "kwargs": {
+        "help": "Custom OpenAI-compatible base URL (e.g. proxy endpoint)"
+      },
+      "lineno": 7094
+    },
+    {
+      "args": [
+        "--image",
+        "-i"
+      ],
+      "kwargs": {
+        "help": "Inspect an image file or analyze screenshot"
+      },
+      "lineno": 7095
+    },
+    {
+      "args": [
+        "--video",
+        "-v"
+      ],
+      "kwargs": {
+        "help": "Analyze a video file with ffprobe and Vision keyframes"
+      },
+      "lineno": 7096
+    },
+    {
+      "args": [
+        "--ping"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Probe live health and response latency across NVIDIA models"
+      },
+      "lineno": 7097
+    },
+    {
+      "args": [
+        "--account"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Display account details"
+      },
+      "lineno": 7098
+    },
+    {
+      "args": [
+        "--memory"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Display project-local memory"
+      },
+      "lineno": 7099
+    },
+    {
+      "args": [
+        "--diff"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "View visual diff of modified files"
+      },
+      "lineno": 7100
+    },
+    {
+      "args": [
+        "--undo"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Revert the last file modification"
+      },
+      "lineno": 7101
+    },
+    {
+      "args": [
+        "--export"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Export PR summary"
+      },
+      "lineno": 7102
+    },
+    {
+      "args": [
+        "--tokens"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Show token metrics"
+      },
+      "lineno": 7103
+    },
+    {
+      "args": [
+        "--specialists",
+        "--fleet"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Display registered specialist models fleet"
+      },
+      "lineno": 7104
+    },
+    {
+      "args": [
+        "--subagents",
+        "--agents"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Display split multi-agent execution canvas"
+      },
+      "lineno": 7105
+    },
+    {
+      "args": [
+        "--settings"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Open interactive arrow-key settings menu"
+      },
+      "lineno": 7106
+    },
+    {
+      "args": [
+        "--version",
+        "-V"
+      ],
+      "kwargs": {
+        "action": "store_true",
+        "help": "Show Cherie version"
+      },
+      "lineno": 7107
+    },
+    {
+      "args": [
+        "--profile",
+        "-p"
+      ],
+      "kwargs": {
+        "help": "Config profile name (e.g. 'work', 'personal') or 'list' to show all profiles"
+      },
+      "lineno": 7108
+    }
+  ],
+  "comments": [
+    {
+      "col": 0,
+      "lineno": 54,
+      "text": "# Global workspace root - defaults to current working directory"
+    },
+    {
+      "col": 0,
+      "lineno": 59,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 60,
+      "text": "# UI THEMES"
+    },
+    {
+      "col": 0,
+      "lineno": 61,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 8,
+      "lineno": 282,
+      "text": "# FEATURE B: Tab-complete image/video paths"
+    },
+    {
+      "col": 4,
+      "lineno": 312,
+      "text": "# 1. Wayland"
+    },
+    {
+      "col": 4,
+      "lineno": 320,
+      "text": "# 2. X11"
+    },
+    {
+      "col": 4,
+      "lineno": 328,
+      "text": "# 3. Tkinter fallback"
+    },
+    {
+      "col": 4,
+      "lineno": 348,
+      "text": "# 1. PIL ImageGrab"
+    },
+    {
+      "col": 4,
+      "lineno": 357,
+      "text": "# 2. Wayland wl-paste"
+    },
+    {
+      "col": 4,
+      "lineno": 366,
+      "text": "# 3. X11 xclip"
+    },
+    {
+      "col": 8,
+      "lineno": 384,
+      "text": "# Downsample if image is excessively large to optimize speed and tokens"
+    },
+    {
+      "col": 8,
+      "lineno": 634,
+      "text": "# Count tool_calls arguments length (Task 2b)"
+    },
+    {
+      "col": 35,
+      "lineno": 649,
+      "text": "# +1 for system message"
+    },
+    {
+      "col": 4,
+      "lineno": 655,
+      "text": "# Group messages[1:] into atomic protocol units so an assistant message"
+    },
+    {
+      "col": 4,
+      "lineno": 656,
+      "text": "# with tool_calls is never separated from its subsequent tool responses."
+    },
+    {
+      "col": 12,
+      "lineno": 668,
+      "text": "# Orphan tool message with no preceding assistant in tail"
+    },
+    {
+      "col": 4,
+      "lineno": 674,
+      "text": "# Accumulate whole atomic units from the end until at least `keep` messages are kept."
+    },
+    {
+      "col": 4,
+      "lineno": 689,
+      "text": "# Add a note about compaction only if earlier messages were actually dropped"
+    },
+    {
+      "col": 16,
+      "lineno": 817,
+      "text": "# Fallback: match suffix path segments"
+    },
+    {
+      "col": 4,
+      "lineno": 907,
+      "text": "# Brace-depth scan for JS/TS/C-like languages tracking top-level/class function scopes"
+    },
+    {
+      "col": 12,
+      "lineno": 994,
+      "text": "# Find approximate start/end lines spanning wrapped line match"
+    },
+    {
+      "col": 4,
+      "lineno": 1003,
+      "text": "# Match chunks in order; within a contiguous chunk lines must match consecutively"
+    },
+    {
+      "col": 4,
+      "lineno": 1166,
+      "text": "# Python `from pkg.mod import ...`"
+    },
+    {
+      "col": 4,
+      "lineno": 1186,
+      "text": "# Collect claimed field/model/hook identifiers"
+    },
+    {
+      "col": 12,
+      "lineno": 1232,
+      "text": "# Even if read or norm_read is None, reject a negative claim against a caller file that ignores an active pre-save/schema/middleware safeguard on the same field"
+    },
+    {
+      "col": 4,
+      "lineno": 1253,
+      "text": "# 1. Recalculate cited line range in header / **File:** line"
+    },
+    {
+      "col": 4,
+      "lineno": 1267,
+      "text": "# 2. Canonicalize single-chunk contiguous verbatim blocks with exact disk lines"
+    },
+    {
+      "col": 8,
+      "lineno": 1310,
+      "text": "# Tidy punctuation left behind after ID removal"
+    },
+    {
+      "col": 8,
+      "lineno": 1332,
+      "text": "# Markdown table separator line"
+    },
+    {
+      "col": 8,
+      "lineno": 1337,
+      "text": "# Markdown table row"
+    },
+    {
+      "col": 16,
+      "lineno": 1373,
+      "text": "# Drop orphan per-finding table row referencing only dropped IDs"
+    },
+    {
+      "col": 8,
+      "lineno": 1380,
+      "text": "# Bullet / numbered recommendation line"
+    },
+    {
+      "col": 12,
+      "lineno": 1397,
+      "text": "# Preserve leading indentation for non-empty cleaned line"
+    },
+    {
+      "col": 8,
+      "lineno": 1401,
+      "text": "# Reconcile prose summary counts"
+    },
+    {
+      "col": 8,
+      "lineno": 1478,
+      "text": "# Split claim text from proposed Fix/Patch section so suggested new code isn't penalized"
+    },
+    {
+      "col": 8,
+      "lineno": 1486,
+      "text": "# 1. Extract cited file references from heading and **File:** metadata"
+    },
+    {
+      "col": 8,
+      "lineno": 1496,
+      "text": "# Also inspect heading parenthetical like `(db.py)` or `(sources/linkedin.py, linkedin_posts.py)`"
+    },
+    {
+      "col": 8,
+      "lineno": 1503,
+      "text": "# Keep only path-like references from raw_file_refs (exclude symbol names like `upsert_job`)"
+    },
+    {
+      "col": 8,
+      "lineno": 1518,
+      "text": "# 2. Check session read_file grounding if tracked"
+    },
+    {
+      "col": 8,
+      "lineno": 1524,
+      "text": "# Load contents & AST/JS symbols of resolved files"
+    },
+    {
+      "col": 8,
+      "lineno": 1541,
+      "text": "# 3. Line range sanity check (when resolved to 1 file)"
+    },
+    {
+      "col": 8,
+      "lineno": 1551,
+      "text": "# 4. Extract and verify cited symbol names & URLs from claim_body/title (excluding code blocks)"
+    },
+    {
+      "col": 8,
+      "lineno": 1556,
+      "text": "# Backticked tokens on File/Symbol lines and title are strict existing symbols"
+    },
+    {
+      "col": 8,
+      "lineno": 1574,
+      "text": "# Backticked identifiers/URLs in claim prose (avoid negated phrases like \"no `timeout`\")"
+    },
+    {
+      "col": 16,
+      "lineno": 1592,
+      "text": "# URL / endpoint path check (e.g. linkedin.com/voyager/api/...)"
+    },
+    {
+      "col": 16,
+      "lineno": 1601,
+      "text": "# Code identifier check"
+    },
+    {
+      "col": 8,
+      "lineno": 1622,
+      "text": "# 5. Quoted code snippet verification (anti-fabrication, strict whitespace match + line/symbol drift check)"
+    },
+    {
+      "col": 8,
+      "lineno": 1631,
+      "text": "# Also catch any block labeled `# Current` / `# Vulnerable` / `# Verbatim` / `**Verbatim Code:**` anywhere in body"
+    },
+    {
+      "col": 28,
+      "lineno": 1664,
+      "text": "# Verify cited symbol isn't misattributed to another function (e.g. logoutCustomer cited as register)"
+    },
+    {
+      "col": 40,
+      "lineno": 1674,
+      "text": "# Reject if a cited symbol is actually defined as its own function/method elsewhere in the file"
+    },
+    {
+      "col": 8,
+      "lineno": 1687,
+      "text": "# 6. Cross-file negative claim verification (e.g. 'not enforced on write' in route without checking model/schema)"
+    },
+    {
+      "col": 4,
+      "lineno": 1834,
+      "text": "# 1. Known discontinued shortlinks"
+    },
+    {
+      "col": 4,
+      "lineno": 1840,
+      "text": "# 2. Unverified or known-404 external URLs (when verified_urls tracking is enabled)"
+    },
+    {
+      "col": 4,
+      "lineno": 1863,
+      "text": "# 3. Firewall SSH lockout check (scoped to command lines & fenced code blocks, ignoring prose/headings)"
+    },
+    {
+      "col": 4,
+      "lineno": 1885,
+      "text": "# 4. Blind remote pipe to shell"
+    },
+    {
+      "col": 4,
+      "lineno": 1891,
+      "text": "# 5. Publicly exposed admin/panel Docker bindings (e.g. -p 8000:8000 without 127.0.0.1:)"
+    },
+    {
+      "col": 4,
+      "lineno": 1899,
+      "text": "# 6. Stale year anchoring"
+    },
+    {
+      "col": 4,
+      "lineno": 1908,
+      "text": "# 7. Multi-option brochure bloat check"
+    },
+    {
+      "col": 4,
+      "lineno": 1915,
+      "text": "# 8. Primary-path host port collision & ufw firewall completeness check"
+    },
+    {
+      "col": 8,
+      "lineno": 1937,
+      "text": "# Identify explicit service block inside code/config"
+    },
+    {
+      "col": 8,
+      "lineno": 1945,
+      "text": "# Detect Docker/host port bindings (ignore localhost-only 127.0.0.1 bindings)"
+    },
+    {
+      "col": 8,
+      "lineno": 1953,
+      "text": "# Detect server listen / ListenPort config declarations"
+    },
+    {
+      "col": 12,
+      "lineno": 1961,
+      "text": "# Caddyfile block like `example.com:443 {` or `:443 {`"
+    },
+    {
+      "col": 8,
+      "lineno": 2047,
+      "text": "# Use os.path.abspath and Path.is_relative_to to prevent sibling-prefix escapes"
+    },
+    {
+      "col": 0,
+      "lineno": 2084,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2085,
+      "text": "# Safety & Rollback Manager (checkpoints for 'undo')"
+    },
+    {
+      "col": 0,
+      "lineno": 2086,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2220,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2221,
+      "text": "# Project-Local Private Memory (.cherie/memory.json)"
+    },
+    {
+      "col": 0,
+      "lineno": 2222,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 8,
+      "lineno": 2258,
+      "text": "# Ensure all required fields exist (backward compatibility)"
+    },
+    {
+      "col": 8,
+      "lineno": 2320,
+      "text": "# Keep only last 50 lessons"
+    },
+    {
+      "col": 0,
+      "lineno": 2342,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2343,
+      "text": "# Codebase Rules & Auto-Test Detection"
+    },
+    {
+      "col": 0,
+      "lineno": 2344,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2428,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2429,
+      "text": "# NVIDIA Build 40 RPM Sliding-Window Rate Limiter & Pacer"
+    },
+    {
+      "col": 0,
+      "lineno": 2430,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 8,
+      "lineno": 2464,
+      "text": "# Phase 1: check cooldown/capacity under lock, collect any needed sleep time"
+    },
+    {
+      "col": 12,
+      "lineno": 2468,
+      "text": "# Cooldown check: if server enforced a 429 cooldown period"
+    },
+    {
+      "col": 8,
+      "lineno": 2472,
+      "text": "# Sleep outside the lock so other threads aren't blocked"
+    },
+    {
+      "col": 12,
+      "lineno": 2479,
+      "text": "# Drop timestamps older than 60s"
+    },
+    {
+      "col": 12,
+      "lineno": 2482,
+      "text": "# Capacity check: if at or above limit in the 60s window"
+    },
+    {
+      "col": 12,
+      "lineno": 2496,
+      "text": "# Burst spacing: ensure at least min_interval since the last API response completed"
+    },
+    {
+      "col": 0,
+      "lineno": 2511,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2512,
+      "text": "# Multi-Tier Live Token Tracker & Metrics"
+    },
+    {
+      "col": 0,
+      "lineno": 2513,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 8,
+      "lineno": 2522,
+      "text": "# In-memory session tracking"
+    },
+    {
+      "col": 8,
+      "lineno": 2532,
+      "text": "# Load global account usage"
+    },
+    {
+      "col": 8,
+      "lineno": 2546,
+      "text": "# Load workspace project usage"
+    },
+    {
+      "col": 8,
+      "lineno": 2558,
+      "text": "# Capture snapshot of the previous session before this one modifies anything"
+    },
+    {
+      "col": 8,
+      "lineno": 2564,
+      "text": "# Register exit handler to finalize session"
+    },
+    {
+      "col": 12,
+      "lineno": 2625,
+      "text": "# Fallback when API emits reasoning_content/<think> but omits completion_tokens_details.reasoning_tokens"
+    },
+    {
+      "col": 8,
+      "lineno": 2630,
+      "text": "# 1. Update current session"
+    },
+    {
+      "col": 8,
+      "lineno": 2639,
+      "text": "# 2. Update working project"
+    },
+    {
+      "col": 8,
+      "lineno": 2647,
+      "text": "# 3. Update account total"
+    },
+    {
+      "col": 8,
+      "lineno": 2713,
+      "text": "# 1. Current Session"
+    },
+    {
+      "col": 8,
+      "lineno": 2723,
+      "text": "# 2. Last Session"
+    },
+    {
+      "col": 8,
+      "lineno": 2741,
+      "text": "# 3. Working Project"
+    },
+    {
+      "col": 8,
+      "lineno": 2752,
+      "text": "# 4. Account / API Total"
+    },
+    {
+      "col": 0,
+      "lineno": 2778,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2779,
+      "text": "# Model Catalog & Live NVIDIA API Discovery (80+ Models)"
+    },
+    {
+      "col": 0,
+      "lineno": 2780,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2781,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 2782,
+      "text": "# Dynamic Model Discovery, Categorization & Health-Based Placement"
+    },
+    {
+      "col": 0,
+      "lineno": 2783,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 73,
+      "lineno": 2960,
+      "text": "# 12 hours TTL (force with --ping)"
+    },
+    {
+      "col": 4,
+      "lineno": 2985,
+      "text": "# Pick diverse candidates per category across both native and partner providers"
+    },
+    {
+      "col": 12,
+      "lineno": 3038,
+      "text": "# Prefer OK over SLOW, then highest capability tier, then lowest latency"
+    },
+    {
+      "col": 12,
+      "lineno": 3048,
+      "text": "# Fast Execution: strictly lowest latency among OK models"
+    },
+    {
+      "col": 4,
+      "lineno": 3141,
+      "text": "# Check across all live NVIDIA models"
+    },
+    {
+      "col": 4,
+      "lineno": 3190,
+      "text": "# Dynamic Placed View: Placed based on their OK status!"
+    },
+    {
+      "col": 39,
+      "lineno": 3357,
+      "text": "# Hide cursor"
+    },
+    {
+      "col": 40,
+      "lineno": 3372,
+      "text": "# Up arrow"
+    },
+    {
+      "col": 42,
+      "lineno": 3375,
+      "text": "# Down arrow"
+    },
+    {
+      "col": 12,
+      "lineno": 3454,
+      "text": "# Escape Rich markup in fact content"
+    },
+    {
+      "col": 12,
+      "lineno": 3465,
+      "text": "# Escape Rich markup in summary"
+    },
+    {
+      "col": 4,
+      "lineno": 3470,
+      "text": "# Display SIM lessons"
+    },
+    {
+      "col": 0,
+      "lineno": 3486,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 3487,
+      "text": "# Interactive Settings Menu (Arrow Navigation)"
+    },
+    {
+      "col": 0,
+      "lineno": 3488,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 19,
+      "lineno": 3540,
+      "text": "# \"main\" or \"model\""
+    },
+    {
+      "col": 40,
+      "lineno": 3672,
+      "text": "# Up arrow"
+    },
+    {
+      "col": 42,
+      "lineno": 3679,
+      "text": "# Down arrow"
+    },
+    {
+      "col": 20,
+      "lineno": 3687,
+      "text": "# Standalone ESC pressed!"
+    },
+    {
+      "col": 20,
+      "lineno": 3774,
+      "text": "# Handle both numeric and letter shortcuts"
+    },
+    {
+      "col": 24,
+      "lineno": 3782,
+      "text": "# Letter shortcut"
+    },
+    {
+      "col": 8,
+      "lineno": 3905,
+      "text": "# Set user name"
+    },
+    {
+      "col": 4,
+      "lineno": 4323,
+      "text": "# Extract <think>...</think>, <|thought|>...</|thought|>, and <|channel>thought...<|/channel|> blocks"
+    },
+    {
+      "col": 4,
+      "lineno": 4331,
+      "text": "# Extract <|channel>thought...</channel|> blocks"
+    },
+    {
+      "col": 4,
+      "lineno": 4338,
+      "text": "# Remove any remaining <|...|> tags"
+    },
+    {
+      "col": 4,
+      "lineno": 4341,
+      "text": "# Remove finish_task blocks"
+    },
+    {
+      "col": 4,
+      "lineno": 4344,
+      "text": "# Remove raw XML tool_call blocks"
+    },
+    {
+      "col": 4,
+      "lineno": 4369,
+      "text": "# Pattern 1: <tool_call><function=name><parameter=key>val</parameter></function></tool_call>"
+    },
+    {
+      "col": 4,
+      "lineno": 4395,
+      "text": "# Pattern 2: JSON inside <tool_call>...</tool_call>"
+    },
+    {
+      "col": 4,
+      "lineno": 4717,
+      "text": "# 1. Optional Tavily Search API if user configured TAVILY_API_KEY"
+    },
+    {
+      "col": 4,
+      "lineno": 4732,
+      "text": "# 2. Zero-key general web search via ddgs (DuckDuckGo / Bing / multi-engine proxy)"
+    },
+    {
+      "col": 4,
+      "lineno": 4772,
+      "text": "# 3. GitHub Repository Search API fallback (verifies live repos, stars, updated dates, canonical URLs)"
+    },
+    {
+      "col": 4,
+      "lineno": 4795,
+      "text": "# 3. StackExchange (StackOverflow / SuperUser) Search API"
+    },
+    {
+      "col": 4,
+      "lineno": 4814,
+      "text": "# 4. Wikipedia OpenSearch API"
+    },
+    {
+      "col": 12,
+      "lineno": 4900,
+      "text": "# Compact formatting for GitHub Releases API endpoints so asset names aren't truncated"
+    },
+    {
+      "col": 12,
+      "lineno": 4946,
+      "text": "# Only delete empty directories for safety"
+    },
+    {
+      "col": 12,
+      "lineno": 5079,
+      "text": "# Find process on a specific port using ss or lsof"
+    },
+    {
+      "col": 12,
+      "lineno": 5107,
+      "text": "# Show top 20 processes by CPU"
+    },
+    {
+      "col": 60,
+      "lineno": 5112,
+      "text": "# header + 20"
+    },
+    {
+      "col": 8,
+      "lineno": 5127,
+      "text": "# Try common fallbacks"
+    },
+    {
+      "col": 8,
+      "lineno": 5170,
+      "text": "# Also inspect unprobed vision models discovered on this endpoint"
+    },
+    {
+      "col": 4,
+      "lineno": 5285,
+      "text": "# 1. Run ffprobe"
+    },
+    {
+      "col": 4,
+      "lineno": 5343,
+      "text": "# 2. Keyframe Extraction & Visual Scene Analysis"
+    },
+    {
+      "col": 4,
+      "lineno": 5469,
+      "text": "# Inject Self-Improvement Memory (SIM) lessons"
+    },
+    {
+      "col": 4,
+      "lineno": 5505,
+      "text": "# Enforce client-side sliding-window rate limit and inter-call cooldown"
+    },
+    {
+      "col": 4,
+      "lineno": 5517,
+      "text": "# Dynamically select failover candidates based on verified live OK status (endpoint-scoped disk cache)"
+    },
+    {
+      "col": 12,
+      "lineno": 5559,
+      "text": "# Always acquire before each attempt (model_idx==0, attempt==0 already acquired above)"
+    },
+    {
+      "col": 20,
+      "lineno": 5574,
+      "text": "# Do NOT call record_done() on 429 \u2014 it would reset the cooldown"
+    },
+    {
+      "col": 4,
+      "lineno": 5733,
+      "text": "# Check for TTY"
+    },
+    {
+      "col": 4,
+      "lineno": 5737,
+      "text": "# Check for denylist commands (Task 1c)"
+    },
+    {
+      "col": 4,
+      "lineno": 5746,
+      "text": "# Ask for confirmation (Task 1b)"
+    },
+    {
+      "col": 8,
+      "lineno": 5779,
+      "text": "# a) Check for changes"
+    },
+    {
+      "col": 8,
+      "lineno": 5788,
+      "text": "# c) Get diff stat"
+    },
+    {
+      "col": 8,
+      "lineno": 5795,
+      "text": "# d) Call API for commit message"
+    },
+    {
+      "col": 8,
+      "lineno": 5807,
+      "text": "# e) Extract message"
+    },
+    {
+      "col": 8,
+      "lineno": 5810,
+      "text": "# f) Show proposed message"
+    },
+    {
+      "col": 8,
+      "lineno": 5813,
+      "text": "# g) Ask for confirmation"
+    },
+    {
+      "col": 8,
+      "lineno": 5817,
+      "text": "# h) Execute commit or cancel"
+    },
+    {
+      "col": 12,
+      "lineno": 5827,
+      "text": "# i) Cancel"
+    },
+    {
+      "col": 0,
+      "lineno": 5834,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 5835,
+      "text": "# Multi-Agent Canvas & Subagent Manager"
+    },
+    {
+      "col": 0,
+      "lineno": 5836,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 5918,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 0,
+      "lineno": 5919,
+      "text": "# Workspace-Scoped Persistent Conversation Manager"
+    },
+    {
+      "col": 0,
+      "lineno": 5920,
+      "text": "# ====================================================================="
+    },
+    {
+      "col": 8,
+      "lineno": 5925,
+      "text": "# Primary storage: <workspace>/.cherie/conversation.json"
+    },
+    {
+      "col": 12,
+      "lineno": 5931,
+      "text": "# Fallback storage: ~/.config/cherie/sessions/<ws_slug>_<ws_hash>.json"
+    },
+    {
+      "col": 12,
+      "lineno": 5959,
+      "text": "# FEATURE B: Context Window Token Guard (Step 5)"
+    },
+    {
+      "col": 16,
+      "lineno": 5962,
+      "text": "# Keep system message (index 0) + last 20 messages"
+    },
+    {
+      "col": 8,
+      "lineno": 6036,
+      "text": "# Only compact older bulky tool outputs when token pressure is genuinely high"
+    },
+    {
+      "col": 8,
+      "lineno": 6051,
+      "text": "# Inject high-directive active prompt"
+    },
+    {
+      "col": 8,
+      "lineno": 6078,
+      "text": "# If running on third-party proxy, compact long history so gateway buffer does not choke"
+    },
+    {
+      "col": 12,
+      "lineno": 6155,
+      "text": "# FEATURE B: Context Window Token Guard (Step 6)"
+    },
+    {
+      "col": 16,
+      "lineno": 6159,
+      "text": "# Keep system message (index 0) + last 12 messages"
+    },
+    {
+      "col": 12,
+      "lineno": 6163,
+      "text": "# FEATURE B: Context Window Token Guard (Step 5) - Apply compaction if needed"
+    },
+    {
+      "col": 56,
+      "lineno": 6164,
+      "text": "# System + 20"
+    },
+    {
+      "col": 12,
+      "lineno": 6170,
+      "text": "# Autonomous milestone pacing (every 25 steps)"
+    },
+    {
+      "col": 12,
+      "lineno": 6181,
+      "text": "# Smart Context Compaction: ONLY prune older tool outputs under genuine token/length pressure,"
+    },
+    {
+      "col": 12,
+      "lineno": 6182,
+      "text": "# and preserve read_file allow-lists so compacted files can always be re-read."
+    },
+    {
+      "col": 28,
+      "lineno": 6193,
+      "text": "# Allow re-reading compacted files without hitting anti-loop block"
+    },
+    {
+      "col": 12,
+      "lineno": 6209,
+      "text": "# Live Streaming Mode (humanized real-time Markdown via rich.live.Live)"
+    },
+    {
+      "col": 20,
+      "lineno": 6305,
+      "text": "# Live used transient=True so the viewport cleared cleanly; print final formatted output once below."
+    },
+    {
+      "col": 12,
+      "lineno": 6336,
+      "text": "# Non-streaming mode (also used as fallback when streaming fails)"
+    },
+    {
+      "col": 12,
+      "lineno": 6375,
+      "text": "# Display thinking naturally without box clutter (skip if already streamed)"
+    },
+    {
+      "col": 12,
+      "lineno": 6386,
+      "text": "# Fallback detection for XML <tool_call> tags in content (Nemotron, Qwen, etc.)"
+    },
+    {
+      "col": 12,
+      "lineno": 6393,
+      "text": "# Fallback detection for finish_task in content"
+    },
+    {
+      "col": 12,
+      "lineno": 6426,
+      "text": "# Conversational reply without tool calls \u2014 clean human-like rendering (no box!)"
+    },
+    {
+      "col": 16,
+      "lineno": 6470,
+      "text": "# Anti-Loop & Repetition Circuit Breaker"
+    },
+    {
+      "col": 24,
+      "lineno": 6700,
+      "text": "# Display specialist thinking panel if enabled"
+    },
+    {
+      "col": 24,
+      "lineno": 6709,
+      "text": "# Record subagent in manager and render split view"
+    },
+    {
+      "col": 16,
+      "lineno": 6918,
+      "text": "# Check consecutive passive read throttle (relaxed to allow thorough multi-file audits)"
+    },
+    {
+      "col": 4,
+      "lineno": 7126,
+      "text": "# FEATURE B: Config Validation on Startup (Step 5)"
+    },
+    {
+      "col": 8,
+      "lineno": 7308,
+      "text": "# Interactive REPL Mode"
+    },
+    {
+      "col": 8,
+      "lineno": 7319,
+      "text": "# Render status bar once only when prompt_toolkit toolbar isn't active"
+    },
+    {
+      "col": 16,
+      "lineno": 7334,
+      "text": "# Clipboard paste handler (/paste or paste)"
+    },
+    {
+      "col": 20,
+      "lineno": 7342,
+      "text": "# 1. First check: Is there an image on the system clipboard?"
+    },
+    {
+      "col": 20,
+      "lineno": 7356,
+      "text": "# 2. Text fallback"
+    },
+    {
+      "col": 16,
+      "lineno": 7366,
+      "text": "# Dedicated /image command (/image [path|prompt])"
+    },
+    {
+      "col": 16,
+      "lineno": 7402,
+      "text": "# Dedicated /video command (/video <path> [query])"
+    },
+    {
+      "col": 16,
+      "lineno": 7422,
+      "text": "# FEATURE A: /clear clipboard"
+    },
+    {
+      "col": 16,
+      "lineno": 7435,
+      "text": "# FEATURE C: /export json"
+    },
+    {
+      "col": 16,
+      "lineno": 7449,
+      "text": "# FEATURE A: /profile command"
+    },
+    {
+      "col": 28,
+      "lineno": 7461,
+      "text": "# Switch to profile"
+    },
+    {
+      "col": 32,
+      "lineno": 7467,
+      "text": "# Load new profile config"
+    },
+    {
+      "col": 16,
+      "lineno": 7475,
+      "text": "# FEATURE: /learn command - record SIM lesson"
+    },
+    {
+      "col": 20,
+      "lineno": 7482,
+      "text": "# Parse: /learn trigger | mistake | rule"
+    },
+    {
+      "col": 16,
+      "lineno": 7496,
+      "text": "# UI: /theme or /themes command"
+    },
+    {
+      "col": 24,
+      "lineno": 7508,
+      "text": "# Render visual theme palette gallery table"
+    },
+    {
+      "col": 16,
+      "lineno": 7532,
+      "text": "# UI: /compact toggle"
+    },
+    {
+      "col": 16,
+      "lineno": 7691,
+      "text": "# Commit Command Handler (Feature A)"
+    },
+    {
+      "col": 16,
+      "lineno": 7696,
+      "text": "# Autonomous Agent turn"
+    }
+  ],
+  "conditional_assignments": [
+    {
+      "context": "try_block",
+      "lineno": 39,
+      "name": "Image"
+    },
+    {
+      "context": "try_block",
+      "lineno": 437,
+      "name": "_HAS_PROMPT_TOOLKIT"
+    },
+    {
+      "context": "try_block",
+      "lineno": 454,
+      "name": "_HAS_PROMPT_TOOLKIT"
+    }
+  ],
+  "evaluated_constants": {
+    "COST_PER_1M_TOKENS_KEYS": [
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3.5-bolt-e4b",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "_default"
+    ],
+    "DEFAULT_CONFIG": {
+      "allow_outside_workspace": false,
+      "api_key": "",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "compact_mode": false,
+      "confirm_commands": true,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "show_thinking": true,
+      "stream": false,
+      "theme": "default",
+      "user_name": ""
+    },
+    "DEFAULT_CONFIG_KEYS": [
+      "api_key",
+      "model",
+      "base_url",
+      "user_name",
+      "show_thinking",
+      "stream",
+      "confirm_commands",
+      "allow_outside_workspace",
+      "theme",
+      "compact_mode"
+    ],
+    "SETTINGS_OPTIONS_COUNT": 7,
+    "SLASH_COMMANDS_META_COUNT": 25,
+    "THEMES_KEYS": [
+      "default",
+      "dracula",
+      "nord",
+      "github",
+      "monokai",
+      "solarized"
+    ],
+    "THEME_DESCRIPTIONS_KEYS": [
+      "default",
+      "dracula",
+      "nord",
+      "github",
+      "monokai",
+      "solarized"
+    ],
+    "TOOLS_SCHEMA_COUNT": 23,
+    "TOOLS_SCHEMA_NAMES": [
+      "list_directory",
+      "read_file",
+      "write_file",
+      "edit_file",
+      "search_files",
+      "find_files",
+      "run_command",
+      "remember_fact",
+      "learn_lesson",
+      "consult_specialist",
+      "inspect_image",
+      "analyze_video",
+      "web_search",
+      "fetch_url",
+      "delete_file",
+      "move_file",
+      "git_log",
+      "http_request",
+      "patch_file",
+      "list_processes",
+      "read_env_file",
+      "ask_user",
+      "finish_task"
+    ],
+    "VERSION": "2.1.0"
+  },
+  "functions": {
+    "_extract_bug_sections": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "report_text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Parses markdown report into (preface, sections) identifying bug-finding subsections.",
+      "docstring_sha256": "7c6a2fc44be2bbb0c80246bc926ebbc7af1cc54aca8a96e1e74f28d52ea86fd4",
+      "end_lineno": 1087,
+      "is_async": false,
+      "lineno": 1039,
+      "name": "_extract_bug_sections",
+      "returns": null,
+      "signature": "def _extract_bug_sections(report_text):"
+    },
+    "_extract_finding_id_and_severity": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "title",
+          "body",
+          "h2_text"
+        ],
+        "defaults": [
+          "''"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Extracts (explicit_id, numeric_id, normalized_severity) from a finding section.",
+      "docstring_sha256": "c7e8190812de35393911654e4ed3c03c337532bba8ea032d6cad8c97f1741e00",
+      "end_lineno": 1135,
+      "is_async": false,
+      "lineno": 1101,
+      "name": "_extract_finding_id_and_severity",
+      "returns": null,
+      "signature": "def _extract_finding_id_and_severity(title, body, h2_text=''):"
+    },
+    "_extract_js_symbols": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "source_text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Extracts function, method, export, class, and property identifiers from JS/TS source.",
+      "docstring_sha256": "30be1a66183f2055caa2e4c3e1d7ae646a892177f3efe13d5a3ef6a0ed48e83f",
+      "end_lineno": 883,
+      "is_async": false,
+      "lineno": 868,
+      "name": "_extract_js_symbols",
+      "returns": null,
+      "signature": "def _extract_js_symbols(source_text):"
+    },
+    "_extract_local_imports": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "file_text",
+          "rel_path",
+          "ws_root",
+          "all_ws_files"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Resolves relative/local JS, TS, and Python imports from file_text to workspace relative paths.",
+      "docstring_sha256": "810ea3c0ec1b64a6a9363d7ed434901af51941afa8edda410ede3b207b2ce440",
+      "end_lineno": 1174,
+      "is_async": false,
+      "lineno": 1138,
+      "name": "_extract_local_imports",
+      "returns": null,
+      "signature": "def _extract_local_imports(file_text, rel_path, ws_root, all_ws_files):"
+    },
+    "_extract_nonlocal_external_urls": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Extracts unique non-local, non-placeholder http(s) URLs from text.",
+      "docstring_sha256": "a4d7f80b996ae5c019d79a0da82b75b13b39c3cd8628cae497fa232574e1ab30",
+      "end_lineno": 1762,
+      "is_async": false,
+      "lineno": 1748,
+      "name": "_extract_nonlocal_external_urls",
+      "returns": null,
+      "signature": "def _extract_nonlocal_external_urls(text):"
+    },
+    "_extract_python_symbols": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "source_text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Extracts defined/imported/attribute symbol names from Python source via AST.",
+      "docstring_sha256": "40346c0fb773317b50f4018a8813949b5670cf0143568ccecb3a360a90d2d8b4",
+      "end_lineno": 865,
+      "is_async": false,
+      "lineno": 849,
+      "name": "_extract_python_symbols",
+      "returns": null,
+      "signature": "def _extract_python_symbols(source_text):"
+    },
+    "_find_enclosing_symbol": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "file_text",
+          "line_num",
+          "rel_path"
+        ],
+        "defaults": [
+          "''"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns the enclosing function/method name at 1-based line_num, or None if top-level/unknown.",
+      "docstring_sha256": "1801951988ff68f6f3e0e3c907a43648480a3ba0bc63e6445a09f39718ac39dc",
+      "end_lineno": 930,
+      "is_async": false,
+      "lineno": 886,
+      "name": "_find_enclosing_symbol",
+      "returns": null,
+      "signature": "def _find_enclosing_symbol(file_text, line_num, rel_path=''):"
+    },
+    "_find_uncited_related_guard_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "title",
+          "claim_body",
+          "resolved_files",
+          "file_contents",
+          "all_ws_files",
+          "ws_root",
+          "norm_read"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Detects cross-file negative claims ('not enforced on write', 'missing validation/normalization', etc.)\n    made solely from caller/route files without reading or addressing the corresponding model/schema/middleware file.\n    ",
+      "docstring_sha256": "b7e30720be46dd6cdc9b432f4dd48eb58b0b765f56a65d4bf4f7ca81f3af9651",
+      "end_lineno": 1236,
+      "is_async": false,
+      "lineno": 1177,
+      "name": "_find_uncited_related_guard_files",
+      "returns": null,
+      "signature": "def _find_uncited_related_guard_files(title, claim_body, resolved_files, file_contents, all_ws_files, ws_root, norm_read):"
+    },
+    "_format_github_releases_compact": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "raw_json_text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Formats GitHub Releases API JSON compactly so release tags and asset download URLs are never truncated.",
+      "docstring_sha256": "9ccf8692f529a4298d1b4e3009f7ceab212beb8eb536e792f2232210dcf98fc5",
+      "end_lineno": 4883,
+      "is_async": false,
+      "lineno": 4849,
+      "name": "_format_github_releases_compact",
+      "returns": null,
+      "signature": "def _format_github_releases_compact(raw_json_text):"
+    },
+    "_get_active_context_tokens": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "tracker",
+          "history"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns current context-window token usage rather than cumulative session spend.",
+      "docstring_sha256": "ad978961527d0cc55166c710f4d0953c722d5dfdad1e3053078096bd1a54e18c",
+      "end_lineno": 192,
+      "is_async": false,
+      "lineno": 186,
+      "name": "_get_active_context_tokens",
+      "returns": null,
+      "signature": "def _get_active_context_tokens(tracker, history=None):"
+    },
+    "_get_endpoint_cache_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns endpoint-scoped (models_cache_path, health_cache_path) keyed by base_url.",
+      "docstring_sha256": "72399372a9ee112af659c83c606a79928144eb0a1c6d81970dd98510f4240d92",
+      "end_lineno": 2794,
+      "is_async": false,
+      "lineno": 2786,
+      "name": "_get_endpoint_cache_files",
+      "returns": null,
+      "signature": "def _get_endpoint_cache_files(config=None):"
+    },
+    "_hex_to_rgb": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "hex_color"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 124,
+      "is_async": false,
+      "lineno": 122,
+      "name": "_hex_to_rgb",
+      "returns": null,
+      "signature": "def _hex_to_rgb(hex_color):"
+    },
+    "_infer_capability_tier": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "m_id"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Infers relative model capability tier (0-100) from identifier for flagship vs fast ranking.",
+      "docstring_sha256": "793663f6fb7a7bb4ab53640f9b7f481ef460de30318156b5f8c2738464fb1edc",
+      "end_lineno": 2809,
+      "is_async": false,
+      "lineno": 2796,
+      "name": "_infer_capability_tier",
+      "returns": null,
+      "signature": "def _infer_capability_tier(m_id):"
+    },
+    "_is_code_or_config_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns True for source code, script, or structured config files (excludes prose/markdown docs).",
+      "docstring_sha256": "74de6699a35fb8e9da22422f4cb94ecfd76d2d66c006a3e883ff8306365a0501",
+      "end_lineno": 1996,
+      "is_async": false,
+      "lineno": 1993,
+      "name": "_is_code_or_config_file",
+      "returns": null,
+      "signature": "def _is_code_or_config_file(path):"
+    },
+    "_iter_workspace_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "ws_root"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Yields (rel_posix, Path) for non-ignored files under workspace root.",
+      "docstring_sha256": "cfdf996b20dc4ea304c24442390ca594f59e3e90729ed9ea103663328db1758d",
+      "end_lineno": 787,
+      "is_async": false,
+      "lineno": 780,
+      "name": "_iter_workspace_files",
+      "returns": null,
+      "signature": "def _iter_workspace_files(ws_root):"
+    },
+    "_lerp_hex": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "c1",
+          "c2",
+          "t"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 132,
+      "is_async": false,
+      "lineno": 126,
+      "name": "_lerp_hex",
+      "returns": null,
+      "signature": "def _lerp_hex(c1, c2, t):"
+    },
+    "_locate_snippet_in_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "snippet_text",
+          "file_text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Matches snippet_text strictly (ignoring indentation, blank lines, and comment-only lines)\n    against contiguous code chunks in file_text (allowing explicit `...` ellipsis breaks).\n    Returns (matched: bool, first_unmatched_line: str, start_line: int|None, end_line: int|None).\n    ",
+      "docstring_sha256": "c4728a27e618da585090a0b7189c8050f32bc255aacdee3af94c1c3cf50a5ab4",
+      "end_lineno": 1020,
+      "is_async": false,
+      "lineno": 951,
+      "name": "_locate_snippet_in_file",
+      "returns": null,
+      "signature": "def _locate_snippet_in_file(snippet_text, file_text):"
+    },
+    "_normalize_code_line_for_match": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "raw_line",
+          "strip_inline_comment"
+        ],
+        "defaults": [
+          "False"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 948,
+      "is_async": false,
+      "lineno": 933,
+      "name": "_normalize_code_line_for_match",
+      "returns": null,
+      "signature": "def _normalize_code_line_for_match(raw_line, strip_inline_comment=False):"
+    },
+    "_normalize_ws_rel": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path_str",
+          "ws_root"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Normalizes a workspace file path (relative or absolute) to POSIX relative path.",
+      "docstring_sha256": "4687e46e3f11729427c8fde17a442f6a346a4edf7c209b254820988f22fea404",
+      "end_lineno": 778,
+      "is_async": false,
+      "lineno": 770,
+      "name": "_normalize_ws_rel",
+      "returns": null,
+      "signature": "def _normalize_ws_rel(path_str, ws_root):"
+    },
+    "_parse_web_search_urls": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "tool_output"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Extracts verified URLs returned in tool_web_search output.",
+      "docstring_sha256": "aaa62eeaf786d1e63070e77224188496361ac801cdae3d5ed2be2cc1ff15ad8c",
+      "end_lineno": 4618,
+      "is_async": false,
+      "lineno": 4616,
+      "name": "_parse_web_search_urls",
+      "returns": null,
+      "signature": "def _parse_web_search_urls(tool_output):"
+    },
+    "_reconcile_non_bug_text": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "text",
+          "valid_findings",
+          "failed_findings"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Updates Executive Summary counts/tables and strips all references to dropped finding IDs\n    from non-bug sections (Executive Summary, Recommended Immediate Fixes, priority tables, etc.).\n    ",
+      "docstring_sha256": "f8c4457263a8d40c5b503f299b23c8e7a3a8b1edbfdda5d1480799c70974b849",
+      "end_lineno": 1430,
+      "is_async": false,
+      "lineno": 1281,
+      "name": "_reconcile_non_bug_text",
+      "returns": null,
+      "signature": "def _reconcile_non_bug_text(text, valid_findings, failed_findings):"
+    },
+    "_resolve_cited_file_paths": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "raw_refs",
+          "ws_root",
+          "all_ws_files"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Resolves cited file strings/globs against ws_root.\n    Returns (resolved_paths_dict {rel_posix: Path}, unresolved_refs list, had_wildcard bool).\n    ",
+      "docstring_sha256": "aa9ea5c10f642a76a8bf7eda06e5af3f9ddbcc3a62e04ad2068f381242aeecbf",
+      "end_lineno": 846,
+      "is_async": false,
+      "lineno": 790,
+      "name": "_resolve_cited_file_paths",
+      "returns": null,
+      "signature": "def _resolve_cited_file_paths(raw_refs, ws_root, all_ws_files=None):"
+    },
+    "_rewrite_finding_lines_and_snippets": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "raw_sec",
+          "resolved_files",
+          "file_contents",
+          "matched_blocks"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Recalculates cited line ranges (`lines X-Y`) from matched disk locations and replaces\n    contiguous verbatim code blocks with exact lines from the cited file.\n    ",
+      "docstring_sha256": "f71da9902a81d5b271aaad5f64791eecbc82531383f6e242737ca18e3dff66e5",
+      "end_lineno": 1278,
+      "is_async": false,
+      "lineno": 1239,
+      "name": "_rewrite_finding_lines_and_snippets",
+      "returns": null,
+      "signature": "def _rewrite_finding_lines_and_snippets(raw_sec, resolved_files, file_contents, matched_blocks):"
+    },
+    "_select_vision_models": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Selects healthy Vision/Multimodal models dynamically for the active endpoint.",
+      "docstring_sha256": "93e8d2b240a33314dd0b7443b17015f665bfdef2c18413fa6999654366d48ca8",
+      "end_lineno": 5189,
+      "is_async": false,
+      "lineno": 5160,
+      "name": "_select_vision_models",
+      "returns": null,
+      "signature": "def _select_vision_models(config):"
+    },
+    "_trim_search_query": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "query",
+          "max_words"
+        ],
+        "defaults": [
+          "5"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Compresses verbose prose search queries into 4-5 focused keywords.",
+      "docstring_sha256": "364d2a5d3e746ff96f83377be9d7b6aa5be8d801d2270fde068adcd7af6f75f2",
+      "end_lineno": 4645,
+      "is_async": false,
+      "lineno": 4630,
+      "name": "_trim_search_query",
+      "returns": null,
+      "signature": "def _trim_search_query(query, max_words=5):"
+    },
+    "_validate_file_syntax": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "content"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Validates syntax immediately for .py (ast.parse), .json (json.loads), and .sh (bash -n).\n    Returns None when valid or unsupported, or an error string starting with '[SYNTAX ERROR]'.\n    ",
+      "docstring_sha256": "d5f9b7855c747530feca397fe97aa40797aabc6ccebbb39b60391f61753bc3ad",
+      "end_lineno": 2032,
+      "is_async": false,
+      "lineno": 1999,
+      "name": "_validate_file_syntax",
+      "returns": null,
+      "signature": "def _validate_file_syntax(path, content):"
+    },
+    "_verify_snippet_in_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "snippet_text",
+          "file_texts"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Verifies whether a quoted code snippet appears verbatim (ignoring indentation,\n    blank lines, and comment-only lines) in at least one cited file.\n    Returns (matched: bool, first_unmatched_line: str).\n    ",
+      "docstring_sha256": "8980f7d3adb2deec7f346ee618d8fb84c06a7b14c5a5a3c87b4149acfc100e16",
+      "end_lineno": 1036,
+      "is_async": false,
+      "lineno": 1023,
+      "name": "_verify_snippet_in_files",
+      "returns": null,
+      "signature": "def _verify_snippet_in_files(snippet_text, file_texts):"
+    },
+    "build_prompt_string": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Builds themed readline fallback prompt reflecting active model, profile, and cwd.",
+      "docstring_sha256": "6b960ef9197704a0688d29f274ac9b68e957e94c9e8be9fb0d56a70d6aa11894",
+      "end_lineno": 184,
+      "is_async": false,
+      "lineno": 176,
+      "name": "build_prompt_string",
+      "returns": null,
+      "signature": "def build_prompt_string(config):"
+    },
+    "build_system_prompt": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "memory"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 5502,
+      "is_async": false,
+      "lineno": 5448,
+      "name": "build_system_prompt",
+      "returns": null,
+      "signature": "def build_system_prompt(memory):"
+    },
+    "call_nvidia_api": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "messages",
+          "config",
+          "model_override",
+          "include_tools",
+          "max_retries",
+          "allow_failover"
+        ],
+        "defaults": [
+          "None",
+          "True",
+          "4",
+          "True"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 5600,
+      "is_async": false,
+      "lineno": 5504,
+      "name": "call_nvidia_api",
+      "returns": null,
+      "signature": "def call_nvidia_api(messages, config, model_override=None, include_tools=True, max_retries=4, allow_failover=True):"
+    },
+    "call_nvidia_api_stream": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "messages",
+          "config",
+          "model_override",
+          "include_tools"
+        ],
+        "defaults": [
+          "None",
+          "True"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Streaming version of call_nvidia_api \u2014 yields reasoning, content, and assembled tool_calls.",
+      "docstring_sha256": "f817171b0c00d5be186e06faa4d3b5fc06c984fac4bb9ce4ee3f75755589beb9",
+      "end_lineno": 5730,
+      "is_async": false,
+      "lineno": 5603,
+      "name": "call_nvidia_api_stream",
+      "returns": null,
+      "signature": "def call_nvidia_api_stream(messages, config, model_override=None, include_tools=True):"
+    },
+    "call_nvidia_vision_api": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "image_base64",
+          "prompt",
+          "config",
+          "mime_type"
+        ],
+        "defaults": [
+          "'image/png'"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Calls the top healthy Vision-Language / Multimodal model for the active endpoint.\n    ",
+      "docstring_sha256": "4157e9cbb2d7d28b561570ef1fd68ba03d331c46f1b9c554c847d93d208e6a03",
+      "end_lineno": 5240,
+      "is_async": false,
+      "lineno": 5191,
+      "name": "call_nvidia_vision_api",
+      "returns": null,
+      "signature": "def call_nvidia_vision_api(image_base64, prompt, config, mime_type='image/png'):"
+    },
+    "classify_model_dynamically": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "m_id"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Dynamically infers category, capability tier, provider, and parameters\n    from the model's identifier across NVIDIA, Anthropic, OpenAI, Google, and OSS providers.\n    ",
+      "docstring_sha256": "e76602eb5bff61c6b03d4d013d5cc19d1d2de7891e3586e7834d3feb3552cc68",
+      "end_lineno": 2847,
+      "is_async": false,
+      "lineno": 2811,
+      "name": "classify_model_dynamically",
+      "returns": null,
+      "signature": "def classify_model_dynamically(m_id):"
+    },
+    "compact_messages": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "messages",
+          "keep"
+        ],
+        "defaults": [
+          "12"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Compact messages while preserving protocol integrity.\n    Keeps system message + last N messages, but ensures:\n    - Never starts with a 'tool' message\n    - Keeps assistant tool_calls together with their tool responses as an atomic unit\n    ",
+      "docstring_sha256": "ff4c5e0f1056b4b7e089d46d25d245df46ea049aea574a5bce28b177dcd85bfe",
+      "end_lineno": 696,
+      "is_async": false,
+      "lineno": 642,
+      "name": "compact_messages",
+      "returns": null,
+      "signature": "def compact_messages(messages, keep=12):"
+    },
+    "detect_repo_rules": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "workspace"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2354,
+      "is_async": false,
+      "lineno": 2345,
+      "name": "detect_repo_rules",
+      "returns": null,
+      "signature": "def detect_repo_rules(workspace):"
+    },
+    "detect_test_runner": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "workspace"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2378,
+      "is_async": false,
+      "lineno": 2356,
+      "name": "detect_test_runner",
+      "returns": null,
+      "signature": "def detect_test_runner(workspace):"
+    },
+    "ensure_api_key": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2082,
+      "is_async": false,
+      "lineno": 2057,
+      "name": "ensure_api_key",
+      "returns": null,
+      "signature": "def ensure_api_key(config):"
+    },
+    "estimate_token_count": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "messages"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Estimate total tokens in messages using rough heuristic: 3 chars \u2248 1 token.",
+      "docstring_sha256": "5683f50d7bc767e73f0e82b1030879898180f06e4c3dbc0e1ab6fcdd92603d77",
+      "end_lineno": 640,
+      "is_async": false,
+      "lineno": 626,
+      "name": "estimate_token_count",
+      "returns": null,
+      "signature": "def estimate_token_count(messages):"
+    },
+    "execute_shell_quick": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "cmd",
+          "config"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 5774,
+      "is_async": false,
+      "lineno": 5732,
+      "name": "execute_shell_quick",
+      "returns": null,
+      "signature": "def execute_shell_quick(cmd, config=None):"
+    },
+    "export_pr_summary": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "memory",
+          "workspace",
+          "tracker",
+          "config"
+        ],
+        "defaults": [
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2426,
+      "is_async": false,
+      "lineno": 2380,
+      "name": "export_pr_summary",
+      "returns": null,
+      "signature": "def export_pr_summary(memory, workspace, tracker=None, config=None):"
+    },
+    "extract_model_text": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Extract thinking content from model output and return (thinking, clean_content) tuple.\n    Handles both <|thought|>...</|thought|> and <|channel>thought...</channel|> tag patterns.\n    ",
+      "docstring_sha256": "b45271cf7d1ebfde274672a54dbd5b3b136daeee8516b639721602565298e4cf",
+      "end_lineno": 4350,
+      "is_async": false,
+      "lineno": 4313,
+      "name": "extract_model_text",
+      "returns": null,
+      "signature": "def extract_model_text(text):"
+    },
+    "fetch_nvidia_models": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "force_refresh"
+        ],
+        "defaults": [
+          "None",
+          "False"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Fetches the live list of chat models from the configured endpoint API.\n    Caches locally per endpoint in ~/.config/cherie/models_<hash>.json for speed.\n    ",
+      "docstring_sha256": "813b4926d366245cf57944ffaaec016c861102c73a1a84f01e744b1700555a85",
+      "end_lineno": 2950,
+      "is_async": false,
+      "lineno": 2906,
+      "name": "fetch_nvidia_models",
+      "returns": null,
+      "signature": "def fetch_nvidia_models(config=None, force_refresh=False):"
+    },
+    "get_clipboard_image": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "save_dir"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Grabs an image from the system clipboard (Wayland / X11 / PIL).\n    Saves it to .cherie/clipboard/clip_<timestamp>.png.\n    Returns (saved_path, base64_str, width, height) or None if no image found.\n    ",
+      "docstring_sha256": "4400f5aa819ebce988d16e6e8b0e9560f52aa9e3b7fa1254f30871d3b3bcecef",
+      "end_lineno": 401,
+      "is_async": false,
+      "lineno": 341,
+      "name": "get_clipboard_image",
+      "returns": null,
+      "signature": "def get_clipboard_image(save_dir=None):"
+    },
+    "get_clipboard_text": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Retrieve text from system clipboard using wl-paste, xclip, or tkinter fallback.",
+      "docstring_sha256": "b03f1049811e6b448bce30a66da9a7b45ae587a67750e88b8de1f4569dcdd9ca",
+      "end_lineno": 339,
+      "is_async": false,
+      "lineno": 310,
+      "name": "get_clipboard_text",
+      "returns": null,
+      "signature": "def get_clipboard_text():"
+    },
+    "get_dynamic_catalog": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "force_probe"
+        ],
+        "defaults": [
+          "False"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Generates dynamic numbered catalog for pickers, with healthy OK models at top.",
+      "docstring_sha256": "6fb96f8214e3493ab83a92131b86d5e45303b3a3a5991c3518f29c1f26b58199",
+      "end_lineno": 3024,
+      "is_async": false,
+      "lineno": 3017,
+      "name": "get_dynamic_catalog",
+      "returns": null,
+      "signature": "def get_dynamic_catalog(config, force_probe=False):"
+    },
+    "get_dynamic_placed_models": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "force_probe"
+        ],
+        "defaults": [
+          "False"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Dynamically discovers models across all providers on the active endpoint and ranks them\n    by live health status, capability tier, and response latency.\n    ",
+      "docstring_sha256": "c5509df874547ddbe1d0ee7246f7316f9bf7d7467185219abbf0961298cfc9bc",
+      "end_lineno": 3015,
+      "is_async": false,
+      "lineno": 2952,
+      "name": "get_dynamic_placed_models",
+      "returns": null,
+      "signature": "def get_dynamic_placed_models(config, force_probe=False):"
+    },
+    "get_dynamic_specialist_roster": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Dynamically binds specialist roles to currently verified OK/SLOW models by capability + health.",
+      "docstring_sha256": "6d28fed37e84f25e187c20181bedc179e765c3cbe91cb511ba95558e5d2a3254",
+      "end_lineno": 3131,
+      "is_async": false,
+      "lineno": 3026,
+      "name": "get_dynamic_specialist_roster",
+      "returns": null,
+      "signature": "def get_dynamic_specialist_roster(config):"
+    },
+    "get_git_branch": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "workspace"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns current git branch name or empty string.",
+      "docstring_sha256": "0c178c0324c717d536ec806387d1b35fbeab2d3a45dd10a236f5c67fe71ee417",
+      "end_lineno": 174,
+      "is_async": false,
+      "lineno": 165,
+      "name": "get_git_branch",
+      "returns": null,
+      "signature": "def get_git_branch(workspace):"
+    },
+    "get_git_status": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "workspace"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Quick git status check.",
+      "docstring_sha256": "743d2c19530df49be2501cc4b0497f5e09f3593765d9eecd7885094a6d224d8e",
+      "end_lineno": 232,
+      "is_async": false,
+      "lineno": 220,
+      "name": "get_git_status",
+      "returns": null,
+      "signature": "def get_git_status(workspace):"
+    },
+    "get_lexer_for_path": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4311,
+      "is_async": false,
+      "lineno": 4286,
+      "name": "get_lexer_for_path",
+      "returns": null,
+      "signature": "def get_lexer_for_path(path):"
+    },
+    "get_theme": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Get current theme from config, default to 'default'.",
+      "docstring_sha256": "7c67fff222068cede5d328c114822ffdef741424a4b3085f6417f64bd6bb42b0",
+      "end_lineno": 163,
+      "is_async": false,
+      "lineno": 161,
+      "name": "get_theme",
+      "returns": null,
+      "signature": "def get_theme(config):"
+    },
+    "get_user_input": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "prompt_str"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Reads user input with full support for pasted text blocks.\n    Slurps buffered multi-line pastes seamlessly into one cohesive turn.\n    ",
+      "docstring_sha256": "a6ed1685526dc11b16faf660ebac5bce1084b1b01f22ef48cbc53e80ad2a78d0",
+      "end_lineno": 556,
+      "is_async": false,
+      "lineno": 539,
+      "name": "get_user_input",
+      "returns": null,
+      "signature": "def get_user_input(prompt_str):"
+    },
+    "handle_commit_command": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Checks git status, generates a commit message via LLM, and commits on confirmation.",
+      "docstring_sha256": "72aded31bbca82f12564e297210572076cbd262fc68cd83f6310c2f65c3b47c6",
+      "end_lineno": 5832,
+      "is_async": false,
+      "lineno": 5776,
+      "name": "handle_commit_command",
+      "returns": null,
+      "signature": "def handle_commit_command(config):"
+    },
+    "interactive_model_picker": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "catalog_or_config",
+          "current_model"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Interactive arrow-key model selector using Up/Down arrows and Enter.",
+      "docstring_sha256": "acc6e471c480568b61e03347816a4f2ceef137d5c86420fd1f9f9482d8557e85",
+      "end_lineno": 3401,
+      "is_async": false,
+      "lineno": 3286,
+      "name": "interactive_model_picker",
+      "returns": null,
+      "signature": "def interactive_model_picker(catalog_or_config, current_model=None):"
+    },
+    "interactive_settings_picker": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "memory",
+          "checkpoint_mgr",
+          "tracker",
+          "subagent_mgr"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3919,
+      "is_async": false,
+      "lineno": 3523,
+      "name": "interactive_settings_picker",
+      "returns": null,
+      "signature": "def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagent_mgr):"
+    },
+    "is_bug_report_target": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "content"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns True when a file write or final summary represents a code bug/audit report.",
+      "docstring_sha256": "af015b400b96b40b30e395579ad0e31e68fef544834219afe038b3e028f9911d",
+      "end_lineno": 767,
+      "is_async": false,
+      "lineno": 753,
+      "name": "is_bug_report_target",
+      "returns": null,
+      "signature": "def is_bug_report_target(path, content):"
+    },
+    "is_direct_shell_cmd": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "cmd_str"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 7087,
+      "is_async": false,
+      "lineno": 7082,
+      "name": "is_direct_shell_cmd",
+      "returns": null,
+      "signature": "def is_direct_shell_cmd(cmd_str):"
+    },
+    "is_plan_document_target": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "content"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Returns True when a write/edit/reply is a setup plan or cites external URLs / setup commands.",
+      "docstring_sha256": "ed9f06ed3cf84b4fdb2614e68ec675f855e8ace3ffd14ad88a03fec10e09229c",
+      "end_lineno": 1779,
+      "is_async": false,
+      "lineno": 1765,
+      "name": "is_plan_document_target",
+      "returns": null,
+      "signature": "def is_plan_document_target(path, content):"
+    },
+    "list_profiles": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Scans CONFIG_DIR for all available config profiles.",
+      "docstring_sha256": "9e76945addbd93955a072caa4c09d60be22230cc9a0d7de5dbf774eaa44cf63c",
+      "end_lineno": 584,
+      "is_async": false,
+      "lineno": 578,
+      "name": "list_profiles",
+      "returns": null,
+      "signature": "def list_profiles():"
+    },
+    "load_config": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "profile"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Loads configuration, optionally from a specific profile.",
+      "docstring_sha256": "ea21860f28ab0173fdcc449fe094f90b878d44b8305fad352361dc3763f8170d",
+      "end_lineno": 610,
+      "is_async": false,
+      "lineno": 586,
+      "name": "load_config",
+      "returns": null,
+      "signature": "def load_config(profile=None):"
+    },
+    "main": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 7708,
+      "is_async": false,
+      "lineno": 7089,
+      "name": "main",
+      "returns": null,
+      "signature": "def main():"
+    },
+    "parse_xml_tool_calls": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "text"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Parse XML-formatted tool calls from raw model text output.\n    Nemotron, Qwen, and other open-source models often emit:\n    <tool_call>\n    <function=run_command>\n    <parameter=command>\n    grep -n \"compact_mode\" cherie\n    </parameter>\n    </function>\n    </tool_call>\n    or JSON within <tool_call>{\"name\": ..., \"arguments\": ...}</tool_call>.\n    ",
+      "docstring_sha256": "5ec334737b4f7fa3b627c3a8bfd179709eeab5bfecf122913d0c14cea21f24c1",
+      "end_lineno": 4415,
+      "is_async": false,
+      "lineno": 4352,
+      "name": "parse_xml_tool_calls",
+      "returns": null,
+      "signature": "def parse_xml_tool_calls(text):"
+    },
+    "probe_model_worker": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "item_and_config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 2904,
+      "is_async": false,
+      "lineno": 2883,
+      "name": "probe_model_worker",
+      "returns": null,
+      "signature": "def probe_model_worker(item_and_config):"
+    },
+    "read_interactive_prompt": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "memory",
+          "tracker",
+          "history"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Renders a Gemini CLI / Claude Code style framed prompt with slash-command\n    autocomplete and a live persistent bottom status toolbar via prompt_toolkit.\n    Falls back cleanly to readline input() in non-TTY / minimal environments.\n    ",
+      "docstring_sha256": "4c863770cabcfb5e0a8734a759dd54387fbb43748c759069e848eb053b1209d2",
+      "end_lineno": 537,
+      "is_async": false,
+      "lineno": 458,
+      "name": "read_interactive_prompt",
+      "returns": null,
+      "signature": "def read_interactive_prompt(config, memory, tracker, history=None):"
+    },
+    "read_key": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Read a single keypress (including escape sequences for arrows).",
+      "docstring_sha256": "30a73e9927387640239e1bae5246b6c723e6b58246f0fa9d9cba4ee24407fc3b",
+      "end_lineno": 3520,
+      "is_async": false,
+      "lineno": 3499,
+      "name": "read_key",
+      "returns": null,
+      "signature": "def read_key():"
+    },
+    "record_model_runtime_health": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "model_id",
+          "status",
+          "latency_ms",
+          "error"
+        ],
+        "defaults": [
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Updates the endpoint-scoped health cache in real time when a model fails or succeeds,\n    preventing repeated routing to dead/404 models within the 12h TTL.\n    ",
+      "docstring_sha256": "bc6ee0fef0c0e7b5c5fc7ec871b71e1b366aba7915a0db999d502b3bec70e38f",
+      "end_lineno": 2881,
+      "is_async": false,
+      "lineno": 2849,
+      "name": "record_model_runtime_health",
+      "returns": null,
+      "signature": "def record_model_runtime_health(config, model_id, status, latency_ms=None, error=None):"
+    },
+    "render_diff": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "old_content",
+          "new_content",
+          "path"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4495,
+      "is_async": false,
+      "lineno": 4461,
+      "name": "render_diff",
+      "returns": null,
+      "signature": "def render_diff(old_content, new_content, path):"
+    },
+    "render_gradient_logo": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Renders a Gemini CLI style truecolor gradient ASCII logo.",
+      "docstring_sha256": "c6d444d4d416551e12fd556f6b101e7d849ef3f91277739685bdc3b1926386f6",
+      "end_lineno": 159,
+      "is_async": false,
+      "lineno": 134,
+      "name": "render_gradient_logo",
+      "returns": null,
+      "signature": "def render_gradient_logo(config):"
+    },
+    "render_status_bar": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "memory",
+          "tracker",
+          "git_status",
+          "history"
+        ],
+        "defaults": [
+          "''",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Render a sleek single-line status bar summarizing session context.",
+      "docstring_sha256": "24efdc5a9e2faa0d0f7b206a8865e6d38c997dec94d019436af96435dc1ee154",
+      "end_lineno": 218,
+      "is_async": false,
+      "lineno": 194,
+      "name": "render_status_bar",
+      "returns": null,
+      "signature": "def render_status_bar(config, memory, tracker, git_status='', history=None):"
+    },
+    "resolve_in_workspace": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path_str"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Resolves a path string to ensure it is within the workspace root.",
+      "docstring_sha256": "3448fe2e8c50a2f125ef6ab9692a323b578f021e0c9035499f12810079314906",
+      "end_lineno": 2055,
+      "is_async": false,
+      "lineno": 2044,
+      "name": "resolve_in_workspace",
+      "returns": null,
+      "signature": "def resolve_in_workspace(path_str):"
+    },
+    "resolve_model_alias": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "alias",
+          "config"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3154,
+      "is_async": false,
+      "lineno": 3133,
+      "name": "resolve_model_alias",
+      "returns": null,
+      "signature": "def resolve_model_alias(alias, config=None):"
+    },
+    "run_agent_loop": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "task",
+          "config",
+          "memory",
+          "checkpoint_mgr",
+          "tracker",
+          "max_iterations",
+          "history",
+          "subagent_mgr"
+        ],
+        "defaults": [
+          "None",
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 6933,
+      "is_async": false,
+      "lineno": 6026,
+      "name": "run_agent_loop",
+      "returns": null,
+      "signature": "def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations=None, history=None, subagent_mgr=None):"
+    },
+    "sanitize_protocol_messages": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "messages"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Enforces strict protocol compatibility across NVIDIA, Anthropic, and OpenAI endpoints:\n    1. Removes orphaned assistant tool_calls that are not followed by matching tool results.\n    2. Drops empty or trailing assistant placeholder messages.\n    ",
+      "docstring_sha256": "e0d1f0fdf914adcac97257309c3867e16dba53f9bdaf8e277405f95d36c66a19",
+      "end_lineno": 725,
+      "is_async": false,
+      "lineno": 698,
+      "name": "sanitize_protocol_messages",
+      "returns": null,
+      "signature": "def sanitize_protocol_messages(messages):"
+    },
+    "save_config": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "cfg",
+          "profile"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Saves configuration, optionally to a specific profile.",
+      "docstring_sha256": "920f8ab5dd55190af414a316cad3612f6a9cff5135133dfe4e1b03f438ef5084",
+      "end_lineno": 624,
+      "is_async": false,
+      "lineno": 612,
+      "name": "save_config",
+      "returns": null,
+      "signature": "def save_config(cfg, profile=None):"
+    },
+    "save_readline": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 563,
+      "is_async": false,
+      "lineno": 558,
+      "name": "save_readline",
+      "returns": null,
+      "signature": "def save_readline():"
+    },
+    "setup_readline": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 308,
+      "is_async": false,
+      "lineno": 249,
+      "name": "setup_readline",
+      "returns": null,
+      "signature": "def setup_readline():"
+    },
+    "show_account": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "tracker"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3433,
+      "is_async": false,
+      "lineno": 3403,
+      "name": "show_account",
+      "returns": null,
+      "signature": "def show_account(config, tracker=None):"
+    },
+    "show_banner": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config",
+          "memory",
+          "tracker"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 7032,
+      "is_async": false,
+      "lineno": 6935,
+      "name": "show_banner",
+      "returns": null,
+      "signature": "def show_banner(config, memory, tracker=None):"
+    },
+    "show_chat_history": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "history"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 6024,
+      "is_async": false,
+      "lineno": 6001,
+      "name": "show_chat_history",
+      "returns": null,
+      "signature": "def show_chat_history(history):"
+    },
+    "show_exit_farewell": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 7041,
+      "is_async": false,
+      "lineno": 7034,
+      "name": "show_exit_farewell",
+      "returns": null,
+      "signature": "def show_exit_farewell(config):"
+    },
+    "show_help": {
+      "args": {
+        "annotations": {},
+        "args": [],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 7080,
+      "is_async": false,
+      "lineno": 7043,
+      "name": "show_help",
+      "returns": null,
+      "signature": "def show_help():"
+    },
+    "show_memory": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "memory"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3484,
+      "is_async": false,
+      "lineno": 3435,
+      "name": "show_memory",
+      "returns": null,
+      "signature": "def show_memory(memory):"
+    },
+    "show_models": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "current_model",
+          "config",
+          "query",
+          "show_all"
+        ],
+        "defaults": [
+          "None",
+          "None",
+          "False"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3225,
+      "is_async": false,
+      "lineno": 3156,
+      "name": "show_models",
+      "returns": null,
+      "signature": "def show_models(current_model, config=None, query=None, show_all=False):"
+    },
+    "show_models_ping": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Probes live health across fleet and places verified OK models at the top.",
+      "docstring_sha256": "c462b4fae82fbb43d543fc65edb47ea0822328c2a3db369d606355c15f5fbf70",
+      "end_lineno": 3264,
+      "is_async": false,
+      "lineno": 3227,
+      "name": "show_models_ping",
+      "returns": null,
+      "signature": "def show_models_ping(config):"
+    },
+    "show_specialists": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 3284,
+      "is_async": false,
+      "lineno": 3266,
+      "name": "show_specialists",
+      "returns": null,
+      "signature": "def show_specialists(config=None):"
+    },
+    "tool_analyze_video": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "query",
+          "sample_frames",
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Deeply inspects video metadata (ffprobe) and analyzes scene keyframes (ffmpeg + Vision AI).",
+      "docstring_sha256": "9ab2e10d637dcd3d9aee9f01383cafcff606415cff2ef9ce32e59a8bbf52cf77",
+      "end_lineno": 5377,
+      "is_async": false,
+      "lineno": 5279,
+      "name": "tool_analyze_video",
+      "returns": null,
+      "signature": "def tool_analyze_video(path, query, sample_frames, config):"
+    },
+    "tool_ask_user": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "questions",
+          "question",
+          "default_if_non_interactive",
+          "config"
+        ],
+        "defaults": [
+          "None",
+          "None",
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Presents 1-4 concise clarifying questions to the user mid-task and returns their answers.",
+      "docstring_sha256": "38b1597cf423c6450e10646eacafc3320f9c3a2cf03943962c76c39f24cf2db5",
+      "end_lineno": 4682,
+      "is_async": false,
+      "lineno": 4648,
+      "name": "tool_ask_user",
+      "returns": null,
+      "signature": "def tool_ask_user(questions=None, question=None, default_if_non_interactive=None, config=None):"
+    },
+    "tool_delete_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "checkpoint_mgr"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Delete a file or empty directory. Saves a checkpoint first if the path is a file.",
+      "docstring_sha256": "1028f7767bac9428da53ab002a8633e93fde29dd13f44f25f29f16606c0e10e2",
+      "end_lineno": 4952,
+      "is_async": false,
+      "lineno": 4931,
+      "name": "tool_delete_file",
+      "returns": null,
+      "signature": "def tool_delete_file(path, checkpoint_mgr=None):"
+    },
+    "tool_edit_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "target",
+          "replacement",
+          "checkpoint_mgr"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4539,
+      "is_async": false,
+      "lineno": 4519,
+      "name": "tool_edit_file",
+      "returns": null,
+      "signature": "def tool_edit_file(path, target, replacement, checkpoint_mgr=None):"
+    },
+    "tool_fetch_url": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "url",
+          "timeout",
+          "offset",
+          "max_chars"
+        ],
+        "defaults": [
+          "15",
+          "0",
+          "8000"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Fetch the text content of a URL (docs, raw GitHub, Releases APIs) with paging support.",
+      "docstring_sha256": "41d5352e003d3fc292e6a88de519543979f22ed3413974db12af50732170bb0a",
+      "end_lineno": 4927,
+      "is_async": false,
+      "lineno": 4886,
+      "name": "tool_fetch_url",
+      "returns": null,
+      "signature": "def tool_fetch_url(url, timeout=15, offset=0, max_chars=8000):"
+    },
+    "tool_find_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "pattern",
+          "directory"
+        ],
+        "defaults": [
+          "'.'"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4593,
+      "is_async": false,
+      "lineno": 4568,
+      "name": "tool_find_files",
+      "returns": null,
+      "signature": "def tool_find_files(pattern, directory='.'):"
+    },
+    "tool_git_log": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "max_entries",
+          "file_path"
+        ],
+        "defaults": [
+          "'.'",
+          "10",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Show recent git log, optionally filtered to a specific file.",
+      "docstring_sha256": "148eb7039da4c8eb925617aedcadb8ca4821bee43888cfc7b03b3f10a9c6c99c",
+      "end_lineno": 5034,
+      "is_async": false,
+      "lineno": 5014,
+      "name": "tool_git_log",
+      "returns": null,
+      "signature": "def tool_git_log(path='.', max_entries=10, file_path=None):"
+    },
+    "tool_http_request": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "url",
+          "method",
+          "headers",
+          "body",
+          "timeout"
+        ],
+        "defaults": [
+          "'GET'",
+          "None",
+          "None",
+          "15"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Make an HTTP request (GET/POST/PUT/DELETE) to an API endpoint.",
+      "docstring_sha256": "33d9a9dbbed39205557b49f1cf71487cfb448d996f2accd333d498a615488fd5",
+      "end_lineno": 4986,
+      "is_async": false,
+      "lineno": 4955,
+      "name": "tool_http_request",
+      "returns": null,
+      "signature": "def tool_http_request(url, method='GET', headers=None, body=None, timeout=15):"
+    },
+    "tool_inspect_image": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "prompt",
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Inspects a local image file and runs NVIDIA Vision AI.",
+      "docstring_sha256": "4b26f51ae3d877ba9add96d0a88e0b6b41fc081b26ef2086aa3fe477ecceca13",
+      "end_lineno": 5277,
+      "is_async": false,
+      "lineno": 5242,
+      "name": "tool_inspect_image",
+      "returns": null,
+      "signature": "def tool_inspect_image(path, prompt, config):"
+    },
+    "tool_list_directory": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path"
+        ],
+        "defaults": [
+          "'.'"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4439,
+      "is_async": false,
+      "lineno": 4417,
+      "name": "tool_list_directory",
+      "returns": null,
+      "signature": "def tool_list_directory(path='.'):"
+    },
+    "tool_list_processes": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "port",
+          "name_filter"
+        ],
+        "defaults": [
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "List running processes, optionally filtered by port or process name.",
+      "docstring_sha256": "68cb0ee8e6502869084f58e31660079cadd3fed6a581eccca339c4944bfc36d0",
+      "end_lineno": 5117,
+      "is_async": false,
+      "lineno": 5073,
+      "name": "tool_list_processes",
+      "returns": null,
+      "signature": "def tool_list_processes(port=None, name_filter=None):"
+    },
+    "tool_move_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "source",
+          "destination",
+          "checkpoint_mgr"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Rename or move a file within the workspace.",
+      "docstring_sha256": "7dc8d3b1d19c0cca5ba0674948d255aa7746e70c1775840be1575cb8bb36daae",
+      "end_lineno": 5011,
+      "is_async": false,
+      "lineno": 4990,
+      "name": "tool_move_file",
+      "returns": null,
+      "signature": "def tool_move_file(source, destination, checkpoint_mgr=None):"
+    },
+    "tool_patch_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "patch_text",
+          "checkpoint_mgr"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Apply a unified diff patch string to a file.",
+      "docstring_sha256": "f2da197299791d41bd441b4694961abcf801f7e99411ee1497c88f8109dfd00c",
+      "end_lineno": 5070,
+      "is_async": false,
+      "lineno": 5037,
+      "name": "tool_patch_file",
+      "returns": null,
+      "signature": "def tool_patch_file(path, patch_text, checkpoint_mgr=None):"
+    },
+    "tool_read_env_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path"
+        ],
+        "defaults": [
+          "'.env'"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Read and parse a .env file, masking secret values for safety.",
+      "docstring_sha256": "8e97d7b1d193af42b47a9d1a304d8e032382b0e3ea96ebd7a57185ae9024c71f",
+      "end_lineno": 5157,
+      "is_async": false,
+      "lineno": 5120,
+      "name": "tool_read_env_file",
+      "returns": null,
+      "signature": "def tool_read_env_file(path='.env'):"
+    },
+    "tool_read_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "start_line",
+          "max_lines"
+        ],
+        "defaults": [
+          "1",
+          "200"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4459,
+      "is_async": false,
+      "lineno": 4441,
+      "name": "tool_read_file",
+      "returns": null,
+      "signature": "def tool_read_file(path, start_line=1, max_lines=200):"
+    },
+    "tool_run_command": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "command"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4614,
+      "is_async": false,
+      "lineno": 4595,
+      "name": "tool_run_command",
+      "returns": null,
+      "signature": "def tool_run_command(command):"
+    },
+    "tool_search_files": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "query",
+          "directory"
+        ],
+        "defaults": [
+          "'.'"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4566,
+      "is_async": false,
+      "lineno": 4541,
+      "name": "tool_search_files",
+      "returns": null,
+      "signature": "def tool_search_files(query, directory='.'):"
+    },
+    "tool_web_search": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "query",
+          "max_results",
+          "timeout"
+        ],
+        "defaults": [
+          "6",
+          "12"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Search the live web cleanly with zero paid keys required:\n      1. Optional Tavily API if TAVILY_API_KEY is configured\n      2. Zero-key general web search via `ddgs` (`from ddgs import DDGS`)\n      3. Fallback public APIs: GitHub Repositories, StackExchange, Wikipedia\n    ",
+      "docstring_sha256": "51b5006bf1f1537515e1d6235313021f8cbf02e32714c88d967569ee796269d2",
+      "end_lineno": 4846,
+      "is_async": false,
+      "lineno": 4685,
+      "name": "tool_web_search",
+      "returns": null,
+      "signature": "def tool_web_search(query, max_results=6, timeout=12):"
+    },
+    "tool_write_file": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "path",
+          "content",
+          "checkpoint_mgr"
+        ],
+        "defaults": [
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": null,
+      "docstring_sha256": null,
+      "end_lineno": 4517,
+      "is_async": false,
+      "lineno": 4497,
+      "name": "tool_write_file",
+      "returns": null,
+      "signature": "def tool_write_file(path, content, checkpoint_mgr=None):"
+    },
+    "validate_config": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "config"
+        ],
+        "defaults": [],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "Validates essential configuration parameters and returns a list of warnings.",
+      "docstring_sha256": "e8aa26316ecf7fe114a395e9198198a5618e77abc022226bc0de4657ded3fd0c",
+      "end_lineno": 2042,
+      "is_async": false,
+      "lineno": 2035,
+      "name": "validate_config",
+      "returns": null,
+      "signature": "def validate_config(config):"
+    },
+    "verify_bug_report_grounding": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "report_text",
+          "workspace_root",
+          "read_files_seen"
+        ],
+        "defaults": [
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Programmatically verifies a markdown bug report against actual files in workspace_root.\n    Checks:\n      1. Cited file paths exist on disk (and were read via read_file when read_files_seen is tracked).\n      2. Cited line ranges are within bounds and match the quoted snippet/enclosing symbol (auto-recalculates drifted ranges).\n      3. Cited symbols (functions, classes, methods, fields, URLs) exist in the cited files.\n      4. Non-fix quoted code snippets appear verbatim in the cited files via strict whitespace-normalized matching.\n      5. Cross-file negative claims ('not enforced', 'missing validation', etc.) require inspecting related model/schema/middleware files.\n      6. Drops ungrounded findings while reconciling Executive Summary counts and pruning orphan finding IDs.\n    Returns dict: {ok, checked_findings, valid_findings, failed_findings, errors, filtered_report}.\n    ",
+      "docstring_sha256": "2a0e2b2df32dd6dec2ff19ad2bd6822d75a31bd1743b21998a82b17a43c6285c",
+      "end_lineno": 1743,
+      "is_async": false,
+      "lineno": 1433,
+      "name": "verify_bug_report_grounding",
+      "returns": null,
+      "signature": "def verify_bug_report_grounding(report_text, workspace_root=None, read_files_seen=None):"
+    },
+    "verify_plan_and_commands": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "text",
+          "verified_urls",
+          "current_year",
+          "failed_urls"
+        ],
+        "defaults": [
+          "None",
+          "None",
+          "None"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Verifies setup plans and command-bearing recommendations for:\n      1. Discontinued shortlinks (e.g. git.io), known 404 URLs, and unverified external URLs.\n      2. Firewall SSH lockout risks (ufw enable without allowing OpenSSH / port 22).\n      3. Unsafe remote script piping (curl/wget | sudo bash, bash <(curl...)).\n      4. Exposed management/admin Docker port bindings (missing 127.0.0.1:).\n      5. Stale year anchoring (e.g. '2024/2025' when current year >= 2026).\n      6. Bloated multi-option brochure structure (3+ competing 'Option N' sections).\n      7. Port collisions across primary host services and missing ufw rules for configured tunnel ports.\n    ",
+      "docstring_sha256": "55e5925bd00f873be414ce813e04eec8125b3b1605cd6bbe2e72b7868cfb0799",
+      "end_lineno": 1983,
+      "is_async": false,
+      "lineno": 1818,
+      "name": "verify_plan_and_commands",
+      "returns": null,
+      "signature": "def verify_plan_and_commands(text, verified_urls=None, current_year=None, failed_urls=None):"
+    },
+    "verify_urls_live": {
+      "args": {
+        "annotations": {},
+        "args": [
+          "urls",
+          "timeout"
+        ],
+        "defaults": [
+          "4"
+        ],
+        "kw_defaults": [],
+        "kwarg": null,
+        "kwonlyargs": [],
+        "posonlyargs": [],
+        "vararg": null
+      },
+      "decorators": [],
+      "docstring": "\n    Lightweight live HTTP reachability check (HEAD with GET fallback on 403/405).\n    Returns dict {url: status_int_or_error_str}.\n    ",
+      "docstring_sha256": "e6724eee437cd243f05fce065803c6985d0b14633f8051fa097a77874c87b307",
+      "end_lineno": 1815,
+      "is_async": false,
+      "lineno": 1782,
+      "name": "verify_urls_live",
+      "returns": null,
+      "signature": "def verify_urls_live(urls, timeout=4):"
+    }
+  },
+  "imports": [
+    {
+      "lineno": 7,
+      "stmt": "import sys"
+    },
+    {
+      "lineno": 8,
+      "stmt": "import os"
+    },
+    {
+      "lineno": 9,
+      "stmt": "import ast"
+    },
+    {
+      "lineno": 10,
+      "stmt": "import hashlib"
+    },
+    {
+      "lineno": 11,
+      "stmt": "import json"
+    },
+    {
+      "lineno": 12,
+      "stmt": "import re"
+    },
+    {
+      "lineno": 13,
+      "stmt": "import urllib.request"
+    },
+    {
+      "lineno": 14,
+      "stmt": "import urllib.error"
+    },
+    {
+      "lineno": 15,
+      "stmt": "import subprocess"
+    },
+    {
+      "lineno": 16,
+      "stmt": "import shlex"
+    },
+    {
+      "lineno": 17,
+      "stmt": "import argparse"
+    },
+    {
+      "lineno": 18,
+      "stmt": "from pathlib import Path"
+    },
+    {
+      "lineno": 19,
+      "stmt": "import time"
+    },
+    {
+      "lineno": 20,
+      "stmt": "import readline"
+    },
+    {
+      "lineno": 21,
+      "stmt": "import getpass"
+    },
+    {
+      "lineno": 22,
+      "stmt": "import termios"
+    },
+    {
+      "lineno": 23,
+      "stmt": "import tty"
+    },
+    {
+      "lineno": 24,
+      "stmt": "import atexit"
+    },
+    {
+      "lineno": 25,
+      "stmt": "import copy"
+    },
+    {
+      "lineno": 26,
+      "stmt": "import difflib"
+    },
+    {
+      "lineno": 27,
+      "stmt": "import select"
+    },
+    {
+      "lineno": 28,
+      "stmt": "import base64"
+    },
+    {
+      "lineno": 29,
+      "stmt": "import shutil"
+    },
+    {
+      "lineno": 30,
+      "stmt": "import io"
+    },
+    {
+      "lineno": 31,
+      "stmt": "import tempfile"
+    },
+    {
+      "lineno": 32,
+      "stmt": "import concurrent.futures"
+    },
+    {
+      "lineno": 33,
+      "stmt": "import threading"
+    },
+    {
+      "lineno": 34,
+      "stmt": "import uuid"
+    },
+    {
+      "lineno": 35,
+      "stmt": "from collections import defaultdict"
+    },
+    {
+      "lineno": 41,
+      "stmt": "from rich.console import Console, Group"
+    },
+    {
+      "lineno": 42,
+      "stmt": "from rich.panel import Panel"
+    },
+    {
+      "lineno": 43,
+      "stmt": "from rich.syntax import Syntax"
+    },
+    {
+      "lineno": 44,
+      "stmt": "from rich.text import Text"
+    },
+    {
+      "lineno": 45,
+      "stmt": "from rich.markdown import Markdown"
+    },
+    {
+      "lineno": 46,
+      "stmt": "from rich.table import Table"
+    },
+    {
+      "lineno": 47,
+      "stmt": "from rich.markup import escape"
+    },
+    {
+      "lineno": 48,
+      "stmt": "from rich.live import Live"
+    },
+    {
+      "lineno": 49,
+      "stmt": "from rich.segment import Segment"
+    },
+    {
+      "lineno": 50,
+      "stmt": "from rich import box"
+    }
+  ],
+  "metadata": {
+    "byte_count": 372228,
+    "git_head_cherie_byte_count": 228628,
+    "git_head_cherie_line_count": 4873,
+    "git_head_cherie_sha256": "8674bb0d207e1993f7425f5f65365cdf240c55d0d150fedf87d2f5b486d01ebb",
+    "git_head_sha": "6df4389224e95b6db6e2226441ba8b592313b213",
+    "line_count": 7712,
+    "python_version": "3.14.4",
+    "sha256": "e522dcb06dd05463962fdef6c2f6016997bb6740f61921a8514838b7332d00e1",
+    "source_file": "/home/Akash/cherie-agent/cherie"
+  },
+  "top_level_summary": {
+    "comment_tokens_non_shebang": 218,
+    "comment_tokens_total": 219,
+    "conditional_class_count": 1,
+    "counts_by_type": {
+      "Assign": 28,
+      "ClassDef": 6,
+      "Expr": 1,
+      "FunctionDef": 108,
+      "If": 1,
+      "Import": 27,
+      "ImportFrom": 12,
+      "Try": 2
+    },
+    "module_docstring": "\nCHERIE: Autonomous Software Engineering Agent\nPowered by NVIDIA Build Models with Project-Local Private Memory & Safety Checkpoints.\n",
+    "module_docstring_sha256": "e118bcfaa71d345c87bd35c78e6d30c5d3f5c46f141c8140148f991d1dad7db8",
+    "top_level_assignment_count": 28,
+    "top_level_class_count": 6,
+    "top_level_function_count": 108,
+    "total_body_nodes": 185,
+    "total_class_count": 7
+  }
+}
