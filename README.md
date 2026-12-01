@@ -53,75 +53,131 @@ export NVIDIA_API_KEY="nvapi-xxxxxxxxxxxxxxxxxxxx"
 
 ```
 cherie-agent/
-├── cherie                  ← Executable 22-line CLI entry point
-├── cherie_core/            ← Modular agent package (~9,442 lines)
-│   ├── __init__.py         ← Lazy package exports (VERSION, main)
-│   ├── config.py           ← DEFAULT_CONFIG, MODEL_CONTEXT_LIMITS, profiles, CLI parser
-│   ├── ui.py               ← 6 themes, Rich/FallbackConsole UI, pickers, diff preview, cross-platform input
-│   ├── tools.py            ← TOOLS_SCHEMA (23 tools) + file/search/web/shell/media tool implementations
-│   ├── api.py              ← Rate limiter, TokenTracker, dynamic model fleet discovery, SSE & REST clients
-│   ├── grounding.py        ← Bug-report file/symbol/snippet grounding verifier
-│   ├── safety.py           ← Workspace path sandbox, syntax checks, live URL & plan command verifier
-│   ├── memory.py           ← CheckpointManager (undo/diff), ProjectMemory (.cherie/), ChatSessionManager
-│   ├── agent_loop.py       ← System prompt, run_agent_loop(), parallel tool execution, dev gate & REPL router
-│   ├── subagent.py         ← SubagentManager tracking & split-screen multi-agent canvas
-│   ├── utils.py            ← ContextManager, message compaction/sanitization, XML tool parser, commit/shell helpers
-│   └── mcp_client.py       ← Optional stdio/SSE Model Context Protocol client & tool bridge
-├── requirements.txt        ← Python dependencies
-├── install.sh              ← Linux/macOS installer (symlinks cherie & cherie-code)
-├── install.bat             ← Windows installer
-└── tests/                  ← Unit & end-to-end test suite
+├── cherie               ← Executable 22-line CLI entry point
+├── cherie_core/         ← Modular agent package (11 modules + __init__)
+│   ├── __init__.py      ← Lazy exports (VERSION, main)
+│   ├── config.py        ← Config, MODEL_CONTEXT_LIMITS, profiles, CLI
+│   ├── ui.py            ← 6 themes, Rich/FallbackConsole, cross-platform UI
+│   ├── tools.py         ← TOOLS_SCHEMA (23 tools) & tool implementations
+│   ├── api.py           ← Rate limiter, TokenTracker, fleet & SSE/REST API
+│   ├── grounding.py     ← Bug-report file/symbol/snippet verifier
+│   ├── safety.py        ← Workspace sandbox, syntax, plan & live URL gate
+│   ├── memory.py        ← Checkpoints (undo), ProjectMemory, sessions
+│   ├── agent_loop.py    ← Prompt, agent loop, dev gate, REPL/CLI router
+│   ├── subagent.py      ← SubagentManager tracking & split canvas
+│   ├── utils.py         ← ContextManager, compaction, git/shell helpers
+│   └── mcp_client.py    ← Optional stdio MCP server & tool bridge
+├── requirements.txt     ← Python dependencies
+├── install.sh           ← Linux/macOS installer
+├── install.bat          ← Windows installer
+└── tests/               ← Unit & E2E test suite
 ```
 
 **Runtime state** (created automatically):
 
 ```
 ~/.config/cherie/
-├── config.json                  ← API key, model, theme, timeouts, session & MCP settings
-├── history                      ← Persistent prompt input history
-└── active_conversation.json     ← Active cross-turn state
+├── config.json                ← API key, model, theme, limits, MCP
+├── history                    ← Persistent prompt input history
+└── active_conversation.json   ← Active cross-turn conversation state
 
-<your-repo>/.cherie/             ← Auto-gitignored workspace state
-├── memory.json                  ← Project facts, SIM lessons, tech stack & task history
-├── checkpoints/                 ← Pre-edit file snapshots for `undo`
-├── sessions/                    ← Saved workspace chat sessions
-├── exports/                     ← Full-session JSON backups offered before truncation
-├── command_log.jsonl            ← Audit log of executed shell commands and exit codes
-└── clipboard/                   ← Cached clipboard images
+<your-repo>/.cherie/           ← Auto-gitignored workspace state
+├── memory.json                ← Project facts, SIM lessons & history
+├── checkpoints/               ← Pre-edit file snapshots for `undo`
+├── sessions/                  ← Saved workspace chat sessions
+├── exports/                   ← Full JSON exports offered on truncate
+├── command_log.jsonl          ← Audit log of commands & exit codes
+└── clipboard/                 ← Cached clipboard images
 ```
 
 ---
 
 ## Architecture — Modules & Data Flow
 
+```mermaid
+flowchart TD
+    Entry["cherie (22-line CLI)"] --> Main["agent_loop.py (main / REPL & CLI router)"]
+    Main <--> UI["ui.py (6 themes, Rich / FallbackConsole, pickers)"]
+    Main --> Cfg["config.py (config.json, profiles, context limits)"]
+    Main --> Mem["memory.py (ProjectMemory, CheckpointManager, ChatSessionManager)"]
+    Main --> MCPInit["mcp_client.py (MCPManager stdio servers)"]
+
+    Main -- "User Task" --> Loop["run_agent_loop (agent_loop.py)"]
+    Loop --> Ctx["utils.py (ContextManager: 3-tier compaction + protocol guard)"]
+    Ctx --> API["api.py (SlidingWindowRateLimiter 38 RPM + TokenTracker + Fleet)"]
+
+    API -- "stream=true (SSE)" --> Stream["call_nvidia_api_stream + Live Markdown"]
+    Stream -- "Error / stream=false" --> REST["call_nvidia_api (JSON + 429 failover)"]
+    Stream --> Out{"Model Output"}
+    REST --> Out
+
+    Out -- "tool_calls / XML tool_call" --> Exec{"Tool Router"}
+    Exec -- "Read-only batch" --> Par["Parallel Executor (tools.py)"]
+    Exec -- "Write / Edit / Shell" --> Seq["Sequential Executor + Checkpoints"]
+    Exec -- "mcp__server__tool" --> MCPCall["MCPManager.call_tool (mcp_client.py)"]
+    Exec -- "consult_specialist" --> Spec["Specialist Mini-Loop (max 3 rounds) -> subagent.py"]
+
+    Par --> Loop
+    Seq --> Gates["Pre-Write / Pre-Finish Gates"]
+    MCPCall --> Loop
+    Spec --> Loop
+
+    Out -- "Reply / finish_task" --> Gates
+    Gates --> Safe["safety.py (workspace sandbox, syntax, plan + live HEAD URL checks)"]
+    Gates --> Grd["grounding.py (file, AST symbol & verbatim snippet checks)"]
+    Gates --> Dev["Dev Verification Gate (requires exit-0 run_command after edits)"]
+    Safe --> Mem
+    Grd --> Done["Final Markdown Output + Session Save"]
+    Dev --> Done
 ```
-  [cherie (22-line entry point)]
-               │
-               ▼
-  [cherie_core/agent_loop.py] ◄─── CLI flags & REPL commands ───► [cherie_core/ui.py]
-    │   (main / run_agent_loop)                                      (6 themes, Live/FallbackConsole,
-    │                                                                 pickers, prompt_toolkit/readline)
-    ├──► [config.py]    Load ~/.config/cherie/config.json, profiles, MODEL_CONTEXT_LIMITS
-    ├──► [memory.py]    ProjectMemory, CheckpointManager, ChatSessionManager
-    ├──► [utils.py]     ContextManager (soft/hard/max compaction), sanitize_protocol_messages
-    │
-    ├──► [api.py]       SlidingWindowRateLimiter (38 RPM) + TokenTracker + Dynamic Model Fleet
-    │        │          call_nvidia_api_stream (SSE) / call_nvidia_api (JSON)
-    │        ▼
-    │    Model Output (text / <think> / tool_calls / XML <tool_call>)
-    │        │
-    │        ├──► [tools.py] (+ [mcp_client.py])
-    │        │      23 built-in tools (parallel read-only batches or sequential writes)
-    │        │      Budget-capped outputs · ddgs web_search · 50-cmd limit + blocklist + audit log
-    │        │      ├──► ask_user / inspect_image / analyze_video
-    │        │      └──► consult_specialist ──► mini agent loop (read-only tools, <=3 rounds)
-    │        │                                      └──► [subagent.py] SubagentManager
-    │        │
-    │        └──► Verification Gates before write/reply/finish_task:
-    │               ├── [safety.py]     resolve_in_workspace, syntax check, verify_urls_live, plan safety
-    │               ├── [grounding.py]  verify_bug_report_grounding (files, symbols, verbatim snippets)
-    │               └── [agent_loop.py] Dev verification gate (requires passing run_command after edits)
+
+<details>
+<summary>Plain-text ASCII data-flow diagram (terminal-friendly)</summary>
+
+```text
+[cherie (22-line entry)] -> [agent_loop.py (main)] <-> [ui.py]
+                                  |
+     +----------------------------+----------------------------+
+     v                            v                            v
+[config.py]                  [memory.py]                  [utils.py]
+ config / profiles            checkpoints / sessions       ContextManager
+                                  |
+                                  v
+                             [api.py]
+         38 RPM limiter · TokenTracker · Fleet · SSE / JSON
+                                  |
+                                  v
+         Model Output (text / reasoning / tool_calls)
+            |                                     |
+            v                                     v
+   [tools.py] + [mcp_client.py]          Verification Gates
+   - parallel read-only batches          - safety.py  (sandbox, syntax, URLs)
+   - budget-capped tool output           - grounding.py (bug-report evidence)
+   - consult_specialist (<=3 rds)        - dev gate   (run_command exit 0)
+     -> [subagent.py]
 ```
+
+</details>
+
+### Key Architectural Subsystems
+
+1. **Interactive Terminal UI & Cross-Platform Input (`ui.py`)**
+   - 6 coordinated themes (`default`, `dracula`, `nord`, `github`, `monokai`, `solarized`) across the banner, diffs, live Markdown, and `prompt_toolkit` toolbar/menus.
+   - Graceful `FallbackConsole` when `rich` is missing, plus Windows fallbacks (`pyreadline3`, `msvcrt.getch()`) when `readline`/`termios`/`tty` are unavailable.
+2. **Context Budget, Compaction & Session Persistence (`utils.py`, `memory.py`, `tools.py`)**
+   - `ContextManager` selects per-model `soft_limit`, `hard_limit`, and `max_limit` thresholds from `MODEL_CONTEXT_LIMITS` and compacts history without splitting tool-call turns.
+   - `agent_loop.py` passes `remaining_budget_chars` to `read_file`, `run_command`, `fetch_url`, and `web_search` to prevent single outputs from overflowing context.
+   - `CheckpointManager` saves pre-edit/delete/move snapshots for `undo [N]` and `diff`; `ChatSessionManager` trims history at `max_session_messages` (default `80`) with a console warning and `.cherie/exports/` backup prompt.
+3. **Resilient Inference, Rate Protection & Fleet Routing (`api.py`)**
+   - Dynamically discovers `/models` per endpoint, probes health/latency, routes specialist tiers, enforces a 38 RPM sliding window + 429 cooldowns, tracks session/project/account tokens (`TokenTracker`), and falls back from SSE streaming to JSON REST on stream failure.
+4. **Tool Execution, Specialist Mini-Loop & MCP Bridge (`tools.py`, `agent_loop.py`, `mcp_client.py`, `subagent.py`)**
+   - Executes consecutive read-only tool calls in parallel and mutating/shell/interactive calls sequentially, with a 50-command confirmation threshold, dangerous-prefix blocklist, and `.cherie/command_log.jsonl` audit log.
+   - `consult_specialist` runs up to 3 read-only tool rounds (`read_file`, `list_directory`, `search_files`, `find_files`, `web_search`) and records metrics in `SubagentManager`.
+   - `MCPManager` connects stdio MCP servers from `config.json` (`mcp_servers`) and exposes their tools as `mcp__<server>__<tool>`.
+5. **Three-Layer Verification Gates (`safety.py`, `grounding.py`, `agent_loop.py`)**
+   - **Safety Gate (`safety.py`)**: Enforces workspace confinement, file syntax validation, plan safety rules (`ufw`/port bindings), and proactive live HTTP `HEAD` checks (`verify_urls_live`) on external `https://` URLs.
+   - **Grounding Gate (`grounding.py`)**: Blocks bug reports unless cited files, symbols, and code snippets match workspace source verbatim.
+   - **Dev Verification Gate (`agent_loop.py`)**: Requires a passing verification `run_command` after code/config edits before task completion.
 
 ---
 
