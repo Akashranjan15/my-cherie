@@ -15,10 +15,14 @@ import uuid
 from collections import defaultdict
 from pathlib import Path
 
-from rich.panel import Panel
-from rich.table import Table
-
 from . import config as _config, tools, ui, utils
+
+try:
+    from rich.panel import Panel
+    from rich.table import Table
+except ImportError:
+    Panel = ui.Panel
+    Table = ui.Table
 
 
 # =====================================================================
@@ -46,7 +50,7 @@ class SlidingWindowRateLimiter:
     def record_done(self):
         """Record when an API call finishes so burst spacing measures between responses."""
         with self._lock:
-            self.last_call_end = time.time()
+            self.last_call_end = max(self.last_call_end, time.time())
 
     def record_429(self, cooldown_seconds=15.0):
         """Record when server returns HTTP 429. Enforces immediate system-wide cooldown."""
@@ -833,6 +837,28 @@ def call_nvidia_vision_api(image_base64, prompt, config, mime_type="image/png"):
     raise Exception(f"Vision API request failed across models: {last_err}")
 
 
+def _get_failover_models(target_model, config, allow_failover=True):
+    """Build ordered list of candidate models starting with target_model."""
+    models_to_try = [target_model]
+    _, health_cache_file = _get_endpoint_cache_files(config)
+    if allow_failover and "integrate.api.nvidia.com" in config.get("base_url", ""):
+        try:
+            if health_cache_file.exists():
+                cached = json.loads(health_cache_file.read_text(encoding="utf-8"))
+                ok_models = [m["id"] for m in cached if m.get("status") in ("OK", "SLOW") and m["id"] != target_model]
+                models_to_try.extend(ok_models[:3])
+            else:
+                fallbacks = [
+                    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                    "nvidia/nemotron-3.5-bolt-e4b",
+                    "nvidia/nemotron-3-ultra-550b-a55b",
+                ]
+                models_to_try.extend([m for m in fallbacks if m != target_model])
+        except Exception:
+            pass
+    return models_to_try
+
+
 def call_nvidia_api(messages, config, model_override=None, include_tools=True, max_retries=4, allow_failover=True, tool_schemas=None):
     # Enforce client-side sliding-window rate limit and inter-call cooldown
     NVIDIA_RATE_LIMITER.acquire()
@@ -847,23 +873,7 @@ def call_nvidia_api(messages, config, model_override=None, include_tools=True, m
     target_model = model_override or config.get("model", "nvidia/nemotron-3-ultra-550b-a55b")
 
     # Dynamically select failover candidates based on verified live OK status (endpoint-scoped disk cache)
-    models_to_try = [target_model]
-    _, health_cache_file = _get_endpoint_cache_files(config)
-    if allow_failover and "integrate.api.nvidia.com" in config.get("base_url", ""):
-        try:
-            if health_cache_file.exists():
-                cached = json.loads(health_cache_file.read_text(encoding="utf-8"))
-                ok_models = [m["id"] for m in cached if m.get("status") in ("OK", "SLOW") and m["id"] != target_model]
-                models_to_try.extend(ok_models[:3])
-            else:
-                fallbacks = [
-                    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-                    "nvidia/nemotron-3.5-bolt-e4b",
-                    "nvidia/nemotron-3-ultra-550b-a55b"
-                ]
-                models_to_try.extend([m for m in fallbacks if m != target_model])
-        except Exception:
-            pass
+    models_to_try = _get_failover_models(target_model, config, allow_failover=allow_failover)
 
     last_error = None
     for model_idx, current_model in enumerate(models_to_try):
@@ -932,16 +942,15 @@ def call_nvidia_api(messages, config, model_override=None, include_tools=True, m
     raise Exception(f"All models failed. Last error: {last_error}")
 
 
-def call_nvidia_api_stream(messages, config, model_override=None, include_tools=True, tool_schemas=None):
+def call_nvidia_api_stream(messages, config, model_override=None, include_tools=True, max_retries=4, allow_failover=True, tool_schemas=None):
     """Streaming version of call_nvidia_api — yields reasoning, content, and assembled tool_calls."""
-    NVIDIA_RATE_LIMITER.acquire()
     messages = utils.sanitize_protocol_messages(messages)
 
     api_key = config.get("api_key", "").strip()
     if not api_key:
         raise Exception("No API key configured. Use /settings to set one.")
 
-    model = model_override or config.get("model", "nvidia/nemotron-3-ultra-550b-a55b")
+    target_model = model_override or config.get("model", "nvidia/nemotron-3-ultra-550b-a55b")
     base_url = config.get("base_url", "https://integrate.api.nvidia.com/v1")
     url = f"{base_url}/chat/completions"
 
@@ -951,112 +960,155 @@ def call_nvidia_api_stream(messages, config, model_override=None, include_tools=
         "Accept": "text/event-stream",
     }
 
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": config.get("temperature", 0.2),
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
-    if config.get("reasoning_effort"):
-        payload["reasoning_effort"] = config["reasoning_effort"]
-    if include_tools:
-        payload["tools"] = tool_schemas if tool_schemas is not None else tools.TOOLS_SCHEMA
-        payload["tool_choice"] = "auto"
-
     def _open_stream(pay):
         raw_req = urllib.request.Request(url, data=json.dumps(pay).encode("utf-8"), headers=headers, method="POST")
-        return urllib.request.urlopen(raw_req, timeout=120)
-
-    tool_calls_acc = {}
-    finish_reason = None
-    usage_data = {}
-    t0 = time.time()
-
-    try:
         try:
-            resp_ctx = _open_stream(payload)
+            return urllib.request.urlopen(raw_req, timeout=120)
         except urllib.error.HTTPError as e:
-            err_preview = e.read().decode("utf-8", errors="ignore")
-            if e.code in (400, 422) and "stream_options" in err_preview:
-                payload.pop("stream_options", None)
-                resp_ctx = _open_stream(payload)
-            else:
-                if e.code in (404, 410, 500, 502, 503, 504):
-                    record_model_runtime_health(config, model, "DOWN", error=f"HTTP {e.code}")
-                raise Exception(f"HTTP {e.code}: {err_preview[:200]}")
+            if e.code in (400, 422) and "stream_options" in pay:
+                err_body = e.read().decode("utf-8", errors="ignore")
+                if "stream_options" in err_body:
+                    pay.pop("stream_options", None)
+                    retry_req = urllib.request.Request(url, data=json.dumps(pay).encode("utf-8"), headers=headers, method="POST")
+                    return urllib.request.urlopen(retry_req, timeout=120)
+                e._cached_body = err_body
+            raise
 
-        with resp_ctx as resp:
-            for raw_line in resp:
-                line = raw_line.decode("utf-8", errors="replace").strip()
-                if not line or not line.startswith("data:"):
-                    continue
-                payload_str = line[5:].strip()
-                if payload_str == "[DONE]":
-                    break
-                try:
-                    chunk = json.loads(payload_str)
-                except json.JSONDecodeError:
-                    continue
+    models_to_try = _get_failover_models(target_model, config, allow_failover=allow_failover)
+    last_error = None
 
-                if chunk.get("usage"):
-                    usage_data = chunk["usage"]
+    for model_idx, current_model in enumerate(models_to_try):
+        if model_idx > 0:
+            ui.console.print(
+                f"[bold yellow][OUTAGE FAILOVER][/bold yellow] Model [bold white]{target_model}[/bold white] hit outage/timeout ({last_error}). "
+                f"Auto-pivoting to verified high-availability model [bold green]{current_model}[/bold green]..."
+            )
 
-                choices = chunk.get("choices") or []
-                if not choices:
-                    continue
-
-                choice0 = choices[0]
-                if choice0.get("finish_reason"):
-                    finish_reason = choice0["finish_reason"]
-
-                delta = choice0.get("delta") or {}
-                r_chunk = delta.get("reasoning_content")
-                if r_chunk:
-                    yield {"type": "reasoning", "text": r_chunk}
-
-                c_chunk = delta.get("content")
-                if c_chunk:
-                    yield {"type": "content", "text": c_chunk}
-
-                for tc in (delta.get("tool_calls") or []):
-                    idx = tc.get("index", 0)
-                    entry = tool_calls_acc.setdefault(idx, {
-                        "id": "",
-                        "type": "function",
-                        "function": {"name": "", "arguments": ""},
-                    })
-                    if tc.get("id"):
-                        entry["id"] = tc["id"]
-                    fn = tc.get("function") or {}
-                    if fn.get("name"):
-                        entry["function"]["name"] += fn["name"]
-                    if fn.get("arguments"):
-                        entry["function"]["arguments"] += fn["arguments"]
-
-        ms = int((time.time() - t0) * 1000)
-        record_model_runtime_health(config, model, "OK" if ms < 2500 else "SLOW", latency_ms=ms)
-        assembled_tcs = [tool_calls_acc[k] for k in sorted(tool_calls_acc.keys())]
-        for tc in assembled_tcs:
-            if not tc["id"]:
-                tc["id"] = f"call_{uuid.uuid4().hex[:12]}"
-        yield {
-            "type": "done",
-            "finish_reason": finish_reason or ("tool_calls" if assembled_tcs else "stop"),
-            "tool_calls": assembled_tcs or None,
-            "usage": usage_data,
+        payload = {
+            "model": current_model,
+            "messages": messages,
+            "temperature": config.get("temperature", 0.2),
+            "stream": True,
+            "stream_options": {"include_usage": True},
         }
-    except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="ignore")
-        if e.code in (404, 410, 500, 502, 503, 504):
-            record_model_runtime_health(config, model, "DOWN", error=f"HTTP {e.code}")
-        raise Exception(f"HTTP {e.code}: {error_body[:200]}")
-    except urllib.error.URLError as e:
-        raise Exception(f"Network error: {e}")
-    except Exception as e:
-        if "timed out" in str(e).lower():
-            record_model_runtime_health(config, model, "DOWN", error="Timeout")
-            raise Exception("Request timed out")
-        raise
-    finally:
-        NVIDIA_RATE_LIMITER.record_done()
+        if config.get("reasoning_effort"):
+            payload["reasoning_effort"] = config["reasoning_effort"]
+        if include_tools:
+            payload["tools"] = tool_schemas if tool_schemas is not None else tools.TOOLS_SCHEMA
+            payload["tool_choice"] = "auto"
+
+        attempts_for_model = max_retries if model_idx == 0 else min(2, max_retries)
+        for attempt in range(attempts_for_model):
+            NVIDIA_RATE_LIMITER.acquire()
+            tool_calls_acc = {}
+            finish_reason = None
+            usage_data = {}
+            t0 = time.time()
+            yielded_any = False
+
+            try:
+                resp_ctx = _open_stream(payload)
+                with resp_ctx as resp:
+                    for raw_line in resp:
+                        line = raw_line.decode("utf-8", errors="replace").strip()
+                        if not line or not line.startswith("data:"):
+                            continue
+                        payload_str = line[5:].strip()
+                        if payload_str == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(payload_str)
+                        except json.JSONDecodeError:
+                            continue
+
+                        if chunk.get("usage"):
+                            usage_data = chunk["usage"]
+
+                        choices = chunk.get("choices") or []
+                        if not choices:
+                            continue
+
+                        choice0 = choices[0]
+                        if choice0.get("finish_reason"):
+                            finish_reason = choice0["finish_reason"]
+
+                        delta = choice0.get("delta") or {}
+                        r_chunk = delta.get("reasoning_content")
+                        if r_chunk:
+                            yielded_any = True
+                            yield {"type": "reasoning", "text": r_chunk}
+
+                        c_chunk = delta.get("content")
+                        if c_chunk:
+                            yielded_any = True
+                            yield {"type": "content", "text": c_chunk}
+
+                        for tc in (delta.get("tool_calls") or []):
+                            idx = tc.get("index", 0)
+                            entry = tool_calls_acc.setdefault(idx, {
+                                "id": "",
+                                "type": "function",
+                                "function": {"name": "", "arguments": ""},
+                            })
+                            if tc.get("id"):
+                                entry["id"] = tc["id"]
+                            fn = tc.get("function") or {}
+                            if fn.get("name"):
+                                entry["function"]["name"] += fn["name"]
+                            if fn.get("arguments"):
+                                entry["function"]["arguments"] += fn["arguments"]
+
+                ms = int((time.time() - t0) * 1000)
+                record_model_runtime_health(config, current_model, "OK" if ms < 2500 else "SLOW", latency_ms=ms)
+                assembled_tcs = [tool_calls_acc[k] for k in sorted(tool_calls_acc.keys())]
+                for tc in assembled_tcs:
+                    if not tc["id"]:
+                        tc["id"] = f"call_{uuid.uuid4().hex[:12]}"
+                yield {
+                    "type": "done",
+                    "finish_reason": finish_reason or ("tool_calls" if assembled_tcs else "stop"),
+                    "tool_calls": assembled_tcs or None,
+                    "usage": usage_data,
+                }
+                return
+            except urllib.error.HTTPError as e:
+                error_body = getattr(e, "_cached_body", None)
+                if error_body is None:
+                    error_body = e.read().decode("utf-8", errors="ignore")
+                last_error = f"HTTP {e.code}"
+                if not yielded_any and e.code == 429:
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
+                    wait_sec = float(retry_after) + 1.0 if retry_after else max(20.0, 25.0 * (attempt + 1))
+                    NVIDIA_RATE_LIMITER.record_429(wait_sec)
+                    if attempt < attempts_for_model - 1:
+                        ui.console.print(f"[bold yellow][NVIDIA 40 RPM LIMIT][/bold yellow] Hit rate limit (HTTP 429). Pacing {wait_sec:.1f}s before retry (Attempt {attempt+1}/{attempts_for_model})...")
+                        time.sleep(wait_sec)
+                        continue
+                    if len(models_to_try) > 1 and model_idx < len(models_to_try) - 1:
+                        break
+                    raise Exception(f"HTTP {e.code}: {error_body[:200]}")
+                if e.code in (404, 410, 500, 502, 503, 504):
+                    record_model_runtime_health(config, current_model, "DOWN", error=last_error)
+                    if not yielded_any and len(models_to_try) > 1 and model_idx < len(models_to_try) - 1:
+                        break
+                raise Exception(f"HTTP {e.code}: {error_body[:200]}")
+            except urllib.error.URLError as e:
+                if not yielded_any and "timed out" in str(e).lower():
+                    last_error = "Timeout"
+                    record_model_runtime_health(config, current_model, "DOWN", error=last_error)
+                    if len(models_to_try) > 1 and model_idx < len(models_to_try) - 1:
+                        break
+                    raise Exception("Request timed out")
+                raise Exception(f"Network error: {e}")
+            except Exception as e:
+                if "timed out" in str(e).lower():
+                    last_error = "Timeout"
+                    record_model_runtime_health(config, current_model, "DOWN", error=last_error)
+                    if not yielded_any and len(models_to_try) > 1 and model_idx < len(models_to_try) - 1:
+                        break
+                    raise Exception("Request timed out")
+                raise
+            finally:
+                NVIDIA_RATE_LIMITER.record_done()
+
+    raise Exception(f"All models failed. Last error: {last_error}")

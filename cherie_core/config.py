@@ -1,13 +1,17 @@
 """Configuration, paths, profile management, and CLI argument parsing for Cherie."""
 
 import argparse
+import copy
 import getpass
 import json
 import os
 from pathlib import Path
 from typing import Optional
 
-from rich.panel import Panel
+try:
+    from rich.panel import Panel
+except ImportError:
+    Panel = None
 
 # Global workspace root - defaults to current working directory
 WORKSPACE_ROOT = os.getcwd()
@@ -20,6 +24,43 @@ COST_PER_1M_TOKENS = {
     "nvidia/nemotron-3.5-bolt-e4b": {"input": 0.10, "output": 0.10},
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {"input": 1.00, "output": 1.00},
     "_default": {"input": 1.00, "output": 1.00}
+}
+
+DEFAULT_CONTEXT_LIMIT = 90000
+
+DEFAULT_CONTEXT_THRESHOLDS = {
+    "soft_limit": 55000,
+    "hard_limit": 80000,
+    "max_limit": 90000,
+    "max_messages": 40,
+}
+
+MODEL_CONTEXT_LIMITS = {
+    "nvidia/nemotron-3-ultra-550b-a55b": {
+        "soft_limit": 78000,
+        "hard_limit": 113000,
+        "max_limit": 128000,
+        "max_messages": 40,
+    },
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+        "soft_limit": 78000,
+        "hard_limit": 113000,
+        "max_limit": 128000,
+        "max_messages": 40,
+    },
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+        "soft_limit": 78000,
+        "hard_limit": 113000,
+        "max_limit": 128000,
+        "max_messages": 40,
+    },
+    "nvidia/nemotron-3.5-bolt-e4b": {
+        "soft_limit": 19500,
+        "hard_limit": 28000,
+        "max_limit": 32000,
+        "max_messages": 40,
+    },
+    "_default": dict(DEFAULT_CONTEXT_THRESHOLDS),
 }
 
 CONFIG_DIR = Path.home() / ".config" / "cherie"
@@ -36,11 +77,67 @@ DEFAULT_CONFIG = {
     "show_thinking": True,
     "stream": False,
     "confirm_commands": True,
+    "default_command_timeout": 180,
+    "unlimited_commands": False,
     "allow_outside_workspace": False,
     "theme": "default",
     "compact_mode": False,
-    "mcp_servers": {}
+    "max_session_messages": 80,
+    "mcp_servers": {},
+    "context_limits": {k: dict(v) for k, v in MODEL_CONTEXT_LIMITS.items()},
 }
+
+
+def get_model_context_limits(config=None, model=None):
+    """Resolve context thresholds (soft_limit, hard_limit, max_limit, max_messages) for the active model."""
+    cfg = config if isinstance(config, dict) else {}
+    target_model = model or cfg.get("model") or ""
+    cfg_limits = cfg.get("context_limits") if isinstance(cfg.get("context_limits"), dict) else {}
+
+    entry = None
+    if target_model and target_model in cfg_limits:
+        entry = cfg_limits[target_model]
+    elif target_model and target_model in MODEL_CONTEXT_LIMITS:
+        entry = MODEL_CONTEXT_LIMITS[target_model]
+    elif "_default" in cfg_limits:
+        entry = cfg_limits["_default"]
+    else:
+        entry = DEFAULT_CONTEXT_THRESHOLDS
+
+    if isinstance(entry, (int, float)):
+        max_lim = max(1, int(entry))
+        soft_lim = max(1, int(round(max_lim * DEFAULT_CONTEXT_THRESHOLDS["soft_limit"] / DEFAULT_CONTEXT_LIMIT)))
+        hard_lim = max(soft_lim, int(round(max_lim * DEFAULT_CONTEXT_THRESHOLDS["hard_limit"] / DEFAULT_CONTEXT_LIMIT)))
+        return {
+            "soft_limit": soft_lim,
+            "hard_limit": hard_lim,
+            "max_limit": max_lim,
+            "max_messages": DEFAULT_CONTEXT_THRESHOLDS["max_messages"],
+        }
+
+    if isinstance(entry, dict):
+        max_lim = max(1, int(entry.get("max_limit", DEFAULT_CONTEXT_LIMIT)))
+        default_soft = (
+            DEFAULT_CONTEXT_THRESHOLDS["soft_limit"]
+            if max_lim == DEFAULT_CONTEXT_LIMIT
+            else max(1, int(round(max_lim * DEFAULT_CONTEXT_THRESHOLDS["soft_limit"] / DEFAULT_CONTEXT_LIMIT)))
+        )
+        default_hard = (
+            DEFAULT_CONTEXT_THRESHOLDS["hard_limit"]
+            if max_lim == DEFAULT_CONTEXT_LIMIT
+            else max(default_soft, int(round(max_lim * DEFAULT_CONTEXT_THRESHOLDS["hard_limit"] / DEFAULT_CONTEXT_LIMIT)))
+        )
+        soft_lim = int(entry.get("soft_limit", default_soft))
+        hard_lim = int(entry.get("hard_limit", default_hard))
+        max_msgs = int(entry.get("max_messages", DEFAULT_CONTEXT_THRESHOLDS["max_messages"]))
+        return {
+            "soft_limit": soft_lim,
+            "hard_limit": hard_lim,
+            "max_limit": max_lim,
+            "max_messages": max_msgs,
+        }
+
+    return dict(DEFAULT_CONTEXT_THRESHOLDS)
 
 def list_profiles():
     """Scans CONFIG_DIR for all available config profiles."""
@@ -57,17 +154,27 @@ def load_config(profile=None):
     else:
         path = CONFIG_DIR / f"config_{profile}.json"
     
-    cfg = dict(DEFAULT_CONFIG)
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
     if path.exists():
         try:
             with open(path, "r", encoding="utf-8") as f:
-                cfg.update(json.load(f))
+                loaded = json.load(f)
+                if isinstance(loaded.get("context_limits"), dict):
+                    merged_limits = copy.deepcopy(DEFAULT_CONFIG["context_limits"])
+                    merged_limits.update(loaded["context_limits"])
+                    loaded["context_limits"] = merged_limits
+                cfg.update(loaded)
         except Exception:
             pass
     elif profile is None and LEGACY_CONFIG_PATH.exists():
         try:
             with open(LEGACY_CONFIG_PATH, "r", encoding="utf-8") as f:
-                cfg.update(json.load(f))
+                loaded = json.load(f)
+                if isinstance(loaded.get("context_limits"), dict):
+                    merged_limits = copy.deepcopy(DEFAULT_CONFIG["context_limits"])
+                    merged_limits.update(loaded["context_limits"])
+                    loaded["context_limits"] = merged_limits
+                cfg.update(loaded)
         except Exception:
             pass
 
@@ -105,8 +212,9 @@ def ensure_api_key(config):
         return True
 
     from . import ui
+    _Panel = Panel or ui.Panel
     ui.console.print()
-    ui.console.print(Panel(
+    ui.console.print(_Panel(
         "[bold yellow]NVIDIA API Key Required[/bold yellow]\n\n"
         "No API key detected in environment (NVIDIA_API_KEY) or config file.\n"
         "Generate a free API key at: [cyan]https://build.nvidia.com[/cyan]\n\n"

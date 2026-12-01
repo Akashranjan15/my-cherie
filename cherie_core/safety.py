@@ -107,28 +107,64 @@ def verify_plan_and_commands(text, verified_urls=None, current_year=None, failed
             f"Discontinued shortlink '{m.group(0)}' (GitHub shut down git.io in 2022). Use web_search/fetch_url to find the real canonical URL."
         )
 
-    # 2. Unverified or known-404 external URLs (when verified_urls tracking is enabled)
-    if verified_urls is not None:
-        norm_verified = {u.strip().rstrip("/").lower() for u in verified_urls if u}
-        seen_urls = set()
-        for m in re.finditer(r"https?://[^\s)>\]\"'`]+", content):
-            raw_u = m.group(0).rstrip(".,;:!?")
-            if "<" in raw_u or ">" in raw_u or raw_u in seen_urls:
-                continue
-            seen_urls.add(raw_u)
-            host_m = re.match(r"^https?://([^/:]+)", raw_u, re.IGNORECASE)
-            host = host_m.group(1).lower() if host_m else ""
-            if host in _PLAN_LOCAL_HOSTS or host.startswith("192.168.") or host.startswith("10."):
-                continue
-            norm_u = raw_u.rstrip("/").lower()
-            if norm_u in failed_map:
-                errors.append(
-                    f"Broken external URL '{raw_u}' returned {failed_map[norm_u]}. Replace it with a verified canonical releases page or verified asset URL."
+    # 2. Unverified, broken, or proactively live-checked external URLs
+    norm_verified = {u.strip().rstrip("/").lower() for u in (verified_urls or ()) if u}
+    extracted_urls = _extract_nonlocal_external_urls(content)
+    # Exclude git.io shortlinks already handled by check #1
+    candidates = [
+        u for u in extracted_urls
+        if u.lower().startswith("https://") and not u.lower().startswith("https://git.io/")
+    ]
+    urls_to_probe = []
+    for raw_u in candidates:
+        norm_u = raw_u.rstrip("/").lower()
+        if norm_u not in norm_verified and norm_u not in failed_map:
+            urls_to_probe.append(raw_u)
+
+    if urls_to_probe:
+        for batch_start in range(0, len(urls_to_probe), 10):
+            batch = urls_to_probe[batch_start:batch_start + 10]
+            live_results = verify_urls_live(batch, timeout=5)
+            for raw_u in batch:
+                norm_u = raw_u.rstrip("/").lower()
+                status = live_results.get(raw_u, "Connection check returned no result")
+                is_failure = (
+                    status is None
+                    or isinstance(status, str)
+                    or (isinstance(status, int) and (status in (404, 410) or status >= 500))
                 )
-            elif norm_u not in norm_verified:
-                errors.append(
-                    f"Unverified external URL '{raw_u}' was not verified via web_search or fetch_url in this session."
-                )
+                if is_failure:
+                    reason = f"HTTP {status}" if isinstance(status, int) else str(status or "Connection error")
+                    failed_map[norm_u] = reason
+                    if isinstance(failed_urls, dict):
+                        failed_urls[raw_u] = reason
+                else:
+                    norm_verified.add(norm_u)
+                    if isinstance(verified_urls, set):
+                        verified_urls.add(raw_u)
+
+    seen_urls = set()
+    for m in re.finditer(r"https?://[^\s)>\]\"'`]+", content):
+        raw_u = m.group(0).rstrip(".,;:!?")
+        if "<" in raw_u or ">" in raw_u or raw_u in seen_urls:
+            continue
+        seen_urls.add(raw_u)
+        host_m = re.match(r"^https?://([^/:]+)", raw_u, re.IGNORECASE)
+        host = (host_m.group(1) if host_m else "").strip("[]").lower()
+        if not host or host in _PLAN_LOCAL_HOSTS or host.startswith("192.168.") or host.startswith("10."):
+            continue
+        if raw_u.lower().startswith("http://git.io/") or raw_u.lower().startswith("https://git.io/"):
+            continue
+        norm_u = raw_u.rstrip("/").lower()
+        if norm_u in failed_map:
+            errors.append(
+                f"Unverified external URL '{raw_u}' failed verification ({failed_map[norm_u]}). "
+                "Replace it with a verified URL or remove it."
+            )
+        elif verified_urls is not None and norm_u not in norm_verified:
+            errors.append(
+                f"Unverified external URL '{raw_u}' was not verified via web_search or fetch_url in this session."
+            )
 
     # 3. Firewall SSH lockout check (scoped to command lines & fenced code blocks, ignoring prose/headings)
     cmd_lines = []

@@ -2,11 +2,16 @@
 
 import time
 
-from rich.markup import escape
-from rich.panel import Panel
-from rich.table import Table
-
 from . import ui
+
+try:
+    from rich.markup import escape
+    from rich.panel import Panel
+    from rich.table import Table
+except ImportError:
+    escape = ui.escape
+    Panel = ui.Panel
+    Table = ui.Table
 
 # =====================================================================
 # Multi-Agent Canvas & Subagent Manager

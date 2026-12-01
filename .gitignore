@@ -1,16 +1,20 @@
 # =====================================================================
 # Cherie Agent — Local State & Workspace Artifacts
 # =====================================================================
-# Private agent memory, checkpoints, chat sessions, clipboard cache
+# Private agent memory, checkpoints, chat sessions, exports, audit logs, clipboard cache
 .cherie/
 
-# Session exports
+# Session exports & audit logs
 cherie_export.json
+session_*.json
 *.export.json
+command_log.jsonl
 
-# Local config & profiles (if saved in workspace)
+# Local config, MCP server configs & profiles (if saved in workspace)
 config_*.json
 config.json
+.mcp.json
+mcp_servers.json
 
 # =====================================================================
 # Environment & Secret Files (Protect API Keys & Credentials)
@@ -30,10 +34,16 @@ __pycache__/
 *$py.class
 *.so
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 .tox/
 .nox/
+*.egg-info/
+.eggs/
+build/
+dist/
 
 # =====================================================================
 # Virtual Environments

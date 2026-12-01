@@ -1,16 +1,22 @@
 """Checkpoint rollback, project-local memory, and workspace-scoped chat session persistence."""
 
+import builtins
 import json
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
-from rich.panel import Panel
-from rich.text import Text
-
 from . import config, ui, utils
+
+try:
+    from rich.panel import Panel
+    from rich.text import Text
+except ImportError:
+    Panel = ui.Panel
+    Text = ui.Text
 
 # =====================================================================
 # Safety & Rollback Manager (checkpoints for 'undo')
@@ -274,8 +280,9 @@ class ProjectMemory:
 # Workspace-Scoped Persistent Conversation Manager
 # =====================================================================
 class ChatSessionManager:
-    def __init__(self, workspace=None):
+    def __init__(self, workspace=None, cfg=None):
         self.workspace = Path(workspace or os.getcwd()).resolve()
+        self.cfg = cfg
         
         # Primary storage: <workspace>/.cherie/conversation.json
         local_dir = self.workspace / ".cherie"
@@ -326,7 +333,7 @@ class ChatSessionManager:
         except Exception:
             return [system_msg], str(self.workspace), 0
 
-    def save_session(self, history, current_workspace=None):
+    def save_session(self, history, current_workspace=None, cfg=None):
         """Persists active conversation scoped strictly to this workspace."""
         try:
             convo = [m for m in history if m.get("role") != "system"]
@@ -335,11 +342,51 @@ class ChatSessionManager:
                     self.session_path.unlink()
                 return
             ws_str = str(current_workspace or self.workspace)
+            active_cfg = cfg if cfg is not None else self.cfg
+            default_limit = config.DEFAULT_CONFIG.get("max_session_messages", 80)
+            if isinstance(active_cfg, dict):
+                max_msgs = max(1, int(active_cfg.get("max_session_messages", default_limit)))
+            else:
+                max_msgs = max(1, int(default_limit))
+
+            total = len(convo)
+            if total > max_msgs:
+                ui.console.print(
+                    f"[bold yellow]⚠ Session truncated to last {max_msgs} messages (was {total}). "
+                    f"Earlier messages are not recoverable.[/bold yellow]"
+                )
+                is_interactive = bool(getattr(sys.stdin, "isatty", lambda: False)()) or (
+                    getattr(builtins.input, "__module__", "builtins") != "builtins"
+                )
+                if is_interactive:
+                    try:
+                        ui.console.print("[dim]Save full conversation to .cherie/exports/ before truncating? (y/N): [/dim]", end="")
+                        choice = input("").strip().lower()
+                    except (EOFError, KeyboardInterrupt, OSError):
+                        choice = "n"
+                    if choice in ("y", "yes"):
+                        export_dir = self.workspace / ".cherie" / "exports"
+                        try:
+                            export_dir.mkdir(parents=True, exist_ok=True)
+                        except Exception:
+                            export_dir = self.session_path.parent / "exports"
+                            export_dir.mkdir(parents=True, exist_ok=True)
+                        export_file = export_dir / f"session_{time.strftime('%Y%m%d_%H%M%S')}.json"
+                        export_data = {
+                            "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                            "workspace": ws_str,
+                            "project_name": self.workspace.name,
+                            "total_messages": total,
+                            "messages": convo,
+                        }
+                        export_file.write_text(json.dumps(export_data, indent=2), encoding="utf-8")
+                        ui.console.print(f"[bold green][OK] Exported full conversation ({total} messages) to {export_file}[/bold green]")
+
             data = {
                 "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "workspace": ws_str,
                 "project_name": self.workspace.name,
-                "messages": convo[-80:]
+                "messages": convo[-max_msgs:]
             }
             self.session_path.parent.mkdir(parents=True, exist_ok=True)
             self.session_path.write_text(json.dumps(data, indent=2), encoding="utf-8")

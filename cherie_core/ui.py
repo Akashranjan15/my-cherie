@@ -1,33 +1,304 @@
 """Themes, Rich console, interactive prompt, menus, banners, and diff rendering for Cherie."""
 
 import base64
+import contextlib
 import difflib
 import io
 import os
-import readline
+import re
 import select
+import shutil
 import subprocess
 import sys
-import termios
 import time
-import tty
 from pathlib import Path
+
+try:
+    import readline
+except ImportError:
+    try:
+        import pyreadline3 as readline  # type: ignore[import-not-found]
+    except ImportError:
+        readline = None
+
+try:
+    import termios
+    import tty
+    _HAS_TERMIOS = True
+except ImportError:
+    termios = None
+    tty = None
+    _HAS_TERMIOS = False
+
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
 
 try:
     from PIL import Image, ImageGrab
 except ImportError:
     Image = None
 
-from rich import box
-from rich.console import Console
-from rich.markup import escape
-from rich.panel import Panel
-from rich.table import Table
-from rich.text import Text
+try:
+    from rich import box
+    from rich.console import Console, Group
+    from rich.live import Live
+    from rich.markdown import Markdown
+    from rich.markup import escape
+    from rich.panel import Panel
+    from rich.segment import Segment
+    from rich.table import Table
+    from rich.text import Text
+    RICH_AVAILABLE = True
+except ImportError:
+    RICH_AVAILABLE = False
 
 from . import config as _config
 
-console = Console()
+_RICH_STYLE_WORDS = frozenset({
+    "bold", "b", "dim", "d", "italic", "i", "underline", "u",
+    "blink", "blink2", "reverse", "r", "conceal", "c", "strike", "s",
+    "overline", "o", "on", "not", "none", "default",
+    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    "bright_black", "bright_red", "bright_green", "bright_yellow",
+    "bright_blue", "bright_magenta", "bright_cyan", "bright_white",
+})
+_RICH_TAG_RE = re.compile(r"(?<!\\)\[([^\[\]\n]+)\]")
+_RICH_WARNING_PRINTED = False
+
+
+def _is_rich_style_token(tok):
+    low = tok.lower()
+    if low in _RICH_STYLE_WORDS:
+        return True
+    if re.fullmatch(r"#[0-9a-fA-F]{3,8}", tok):
+        return True
+    if re.fullmatch(r"(?:grey|gray)\d{1,3}", low):
+        return True
+    if re.fullmatch(r"color\(\d+\)", low) or re.fullmatch(r"rgb\([^)]+\)", low):
+        return True
+    return False
+
+
+def _is_rich_tag(inner):
+    if inner == "/":
+        return True
+    if inner.startswith("/"):
+        rest = inner[1:].strip()
+        return not rest or _is_rich_tag(rest)
+    tokens = inner.strip().split()
+    return bool(tokens) and all(_is_rich_style_token(tok) for tok in tokens)
+
+
+def _strip_rich_markup(text):
+    if not isinstance(text, str):
+        text = str(text)
+    stripped = _RICH_TAG_RE.sub(lambda m: "" if _is_rich_tag(m.group(1)) else m.group(0), text)
+    return stripped.replace(r"\[", "[")
+
+
+def _print_missing_rich_warning():
+    global _RICH_WARNING_PRINTED
+    if not _RICH_WARNING_PRINTED:
+        _RICH_WARNING_PRINTED = True
+        print("⚠ 'rich' not installed. Install it for a better experience: pip install rich")
+
+
+def _render_fallback_obj(obj):
+    if isinstance(obj, str):
+        return _strip_rich_markup(obj)
+    return str(obj)
+
+
+class _FallbackBox:
+    ROUNDED = None
+    SIMPLE = None
+    MINIMAL = None
+    SQUARE = None
+
+    def __getattr__(self, _name):
+        return None
+
+
+def _fallback_escape(text):
+    return str(text)
+
+
+class _FallbackText:
+    def __init__(self, text="", style=None, **kwargs):
+        self._parts = [str(text)] if text else []
+
+    def append(self, text, style=None):
+        self._parts.append(str(text))
+        return self
+
+    def __str__(self):
+        return "".join(self._parts)
+
+
+class _FallbackMarkdown:
+    def __init__(self, markup="", **kwargs):
+        self.markup = str(markup)
+
+    def __str__(self):
+        return self.markup
+
+
+class _FallbackGroup:
+    def __init__(self, *renderables):
+        self.renderables = renderables
+
+    def __str__(self):
+        return "\n".join(s for r in self.renderables if (s := _render_fallback_obj(r)))
+
+
+class _FallbackSegment:
+    @staticmethod
+    def line():
+        return "\n"
+
+
+class _FallbackPanel:
+    def __init__(self, renderable, title=None, subtitle=None, border_style=None, box=None, padding=None, expand=True, **kwargs):
+        self.renderable = renderable
+        self.title = title
+        self.subtitle = subtitle
+
+    def __str__(self):
+        lines = []
+        if self.title:
+            lines.append(f"--- {_strip_rich_markup(self.title)} ---")
+        body = _render_fallback_obj(self.renderable)
+        if body:
+            lines.append(body)
+        if self.subtitle:
+            lines.append(f"--- {_strip_rich_markup(self.subtitle)} ---")
+        return "\n".join(lines)
+
+
+class _FallbackTable:
+    def __init__(self, *headers, title=None, border_style=None, box=None, expand=False, header_style=None, show_header=True, **kwargs):
+        self.title = title
+        self._columns = [_strip_rich_markup(h) for h in headers]
+        self._rows = []
+        self._show_header = show_header
+
+    @classmethod
+    def grid(cls, *headers, **kwargs):
+        kwargs.setdefault("show_header", False)
+        return cls(*headers, **kwargs)
+
+    def add_column(self, header="", **kwargs):
+        self._columns.append(_strip_rich_markup(header))
+
+    def add_row(self, *renderables, style=None, **kwargs):
+        self._rows.append([_render_fallback_obj(r) for r in renderables])
+
+    def __str__(self):
+        lines = []
+        if self.title:
+            lines.append(_strip_rich_markup(self.title))
+        if self._show_header and any(self._columns):
+            lines.append(" | ".join(self._columns))
+            lines.append("-" * max(len(lines[-1]), 12))
+        for row in self._rows:
+            if not self._show_header and any("\n" in cell for cell in row):
+                lines.append("\n\n".join(cell for cell in row if cell))
+            else:
+                lines.append(" | ".join(row))
+        return "\n".join(lines)
+
+
+class _FallbackLive:
+    def __init__(self, renderable=None, console=None, refresh_per_second=4, transient=False, **kwargs):
+        self.renderable = renderable
+        self.console = console
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return False
+
+    def update(self, renderable=None, refresh=False):
+        self.renderable = renderable
+
+
+class _FallbackStatus:
+    """Plain-text context manager mimicking rich.status.Status."""
+
+    def __init__(self, message=""):
+        self.message = message
+
+    def __enter__(self):
+        text = _strip_rich_markup(str(self.message)).strip()
+        if text:
+            print(text)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return False
+
+    def update(self, status="", **kwargs):
+        self.message = status
+
+
+class FallbackConsole:
+    """Minimal plain-text console used when the optional 'rich' package is unavailable."""
+
+    def __init__(self, *args, **kwargs):
+        _print_missing_rich_warning()
+
+    @property
+    def width(self):
+        return shutil.get_terminal_size((100, 24)).columns
+
+    @property
+    def height(self):
+        return shutil.get_terminal_size((100, 24)).lines
+
+    def print(self, *objects, sep=" ", end="\n", **kwargs):
+        markup = kwargs.get("markup", True)
+        rendered = []
+        for obj in objects:
+            if isinstance(obj, str):
+                rendered.append(_strip_rich_markup(obj) if markup is not False else obj)
+            else:
+                rendered.append(_render_fallback_obj(obj))
+        print(*rendered, sep=sep, end=end)
+
+    def status(self, status="", *args, **kwargs):
+        return _FallbackStatus(status)
+
+    def rule(self, title="", characters="─", style=None, align="center", **kwargs):
+        term_w = min(self.width or 80, 80)
+        ch = (characters or "─")[0]
+        clean_title = _strip_rich_markup(str(title)).strip() if title else ""
+        if not clean_title:
+            print(ch * term_w)
+            return
+        if align == "left":
+            pad = max(3, term_w - len(clean_title) - 3)
+            print(f"{ch * 2} {clean_title} {ch * pad}")
+        else:
+            side = max(3, (term_w - len(clean_title) - 2) // 2)
+            print(f"{ch * side} {clean_title} {ch * side}")
+
+
+if not RICH_AVAILABLE:
+    box = _FallbackBox()
+    escape = _fallback_escape
+    Panel = _FallbackPanel
+    Table = _FallbackTable
+    Text = _FallbackText
+    Markdown = _FallbackMarkdown
+    Group = _FallbackGroup
+    Live = _FallbackLive
+    Segment = _FallbackSegment
+    console = FallbackConsole()
+else:
+    console = Console()
 
 # =====================================================================
 # UI THEMES
@@ -165,7 +436,9 @@ def render_status_bar(config, memory, tracker, git_status="", history=None):
     branch = utils.get_git_branch(memory.workspace) if memory else ""
 
     total_tokens = _get_active_context_tokens(tracker, history)
-    token_pct = min(100, (total_tokens / 90000) * 100) if total_tokens > 0 else 0
+    max_limit = _config.get_model_context_limits(config)["max_limit"]
+    limit_label = f"{max_limit // 1000}K" if max_limit >= 1000 and max_limit % 1000 == 0 else f"{max_limit:,}"
+    token_pct = min(100, (total_tokens / max_limit) * 100) if total_tokens > 0 and max_limit > 0 else 0
 
     git_mark = "*" if git_status == "dirty" else ""
     git_label = f"{branch}{git_mark}" if branch else ("clean" if git_status == "clean" else "dirty" if git_status == "dirty" else "no-git")
@@ -174,7 +447,7 @@ def render_status_bar(config, memory, tracker, git_status="", history=None):
     bar = (
         f"[{theme['primary']}]{model_short}[/{theme['primary']}]"
         f"{sep}[{theme['muted']}]stream:[/{theme['muted']}][{theme['success'] if stream_status == 'ON' else theme['warn']}]{stream_status}[/{theme['success'] if stream_status == 'ON' else theme['warn']}]"
-        f"{sep}[{theme['muted']}]ctx:[/{theme['muted']}][{theme['primary']}]{total_tokens:,}[/{theme['primary']}][{theme['muted']}]({token_pct:.0f}%)[/{theme['muted']}]"
+        f"{sep}[{theme['muted']}]ctx:[/{theme['muted']}][{theme['primary']}]{total_tokens:,}[/{theme['primary']}][{theme['muted']}]/{limit_label}({token_pct:.0f}%)[/{theme['muted']}]"
         f"{sep}[{theme['muted']}]profile:[/{theme['muted']}][{theme['accent']}]{profile}[/{theme['accent']}]"
         f"{sep}[{theme['muted']}]theme:[/{theme['muted']}][{theme['secondary']}]{theme_name}[/{theme['secondary']}]"
         f"{sep}[{theme['muted']}]git:[/{theme['muted']}][{theme['success'] if git_status == 'clean' else theme['warn']}]{git_label}[/{theme['success'] if git_status == 'clean' else theme['warn']}]"
@@ -182,6 +455,9 @@ def render_status_bar(config, memory, tracker, git_status="", history=None):
     return bar
 
 def setup_readline():
+    if readline is None:
+        return
+
     try:
         if _config.HISTORY_FILE.exists():
             readline.read_history_file(str(_config.HISTORY_FILE))
@@ -451,14 +727,16 @@ def read_interactive_prompt(config, memory, tracker, history=None):
             th = config.get("theme", "default")
             stream = "ON" if config.get("stream", False) else "OFF"
             tot = _get_active_context_tokens(tracker, history)
-            pct = min(100, int((tot / 90000) * 100)) if tot else 0
+            max_limit = _config.get_model_context_limits(config)["max_limit"]
+            limit_label = f"{max_limit // 1000}K" if max_limit >= 1000 and max_limit % 1000 == 0 else f"{max_limit:,}"
+            pct = min(100, int((tot / max_limit) * 100)) if tot and max_limit > 0 else 0
             return [
                 ("class:toolbar.model", f"  {m_short}"),
                 ("class:bottom-toolbar", "  │  profile: "),
                 ("class:toolbar.profile", prof),
                 ("class:bottom-toolbar", f"  │  theme: {th}  │  stream: "),
                 ("class:toolbar.ok" if stream == "ON" else "class:toolbar.warn", stream),
-                ("class:bottom-toolbar", f"  │  ctx: {tot:,} ({pct}%)  │  /help · /settings · Ctrl+C exit  "),
+                ("class:bottom-toolbar", f"  │  ctx: {tot:,}/{limit_label} ({pct}%)  │  /help · /settings · Ctrl+C exit  "),
             ]
 
         raw = session.prompt(
@@ -480,7 +758,10 @@ def get_user_input(prompt_str):
     first_line = input(prompt_str)
     lines = [first_line]
     while True:
-        r, _, _ = select.select([sys.stdin], [], [], 0.04)
+        try:
+            r, _, _ = select.select([sys.stdin], [], [], 0.04)
+        except Exception:
+            break
         if r:
             extra = sys.stdin.readline()
             if extra:
@@ -492,6 +773,8 @@ def get_user_input(prompt_str):
     return "\n".join(lines).strip()
 
 def save_readline():
+    if readline is None:
+        return
     try:
         _config.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         readline.write_history_file(str(_config.HISTORY_FILE))
@@ -654,8 +937,7 @@ def interactive_model_picker(catalog_or_config, current_model=None):
             break
 
     total = len(models_catalog)
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
+    fd = sys.stdin.fileno() if hasattr(sys.stdin, "fileno") else None
 
     def erase_lines(n):
         if n <= 0:
@@ -702,50 +984,42 @@ def interactive_model_picker(catalog_or_config, current_model=None):
 
     frame_lines = total + 2
     try:
-        tty.setcbreak(fd)
-        sys.stdout.write("\033[?25l")  # Hide cursor
-        draw(selected_idx, first_time=True)
+        with _cbreak_terminal(fd):
+            sys.stdout.write("\033[?25l")  # Hide cursor
+            draw(selected_idx, first_time=True)
 
-        while True:
-            b1 = os.read(fd, 1)
-            if not b1:
-                erase_lines(frame_lines)
-                return curr
-            ch1 = b1.decode("latin1", errors="replace")
-            if ch1 == '\x1b':
-                r, _, _ = select.select([fd], [], [], 0.05)
-                if r:
-                    ch2 = os.read(fd, 1).decode("latin1", errors="replace")
-                    if ch2 == '[':
-                        ch3 = os.read(fd, 1).decode("latin1", errors="replace")
-                        if ch3 == 'A':  # Up arrow
-                            selected_idx = (selected_idx - 1) % total
-                            draw(selected_idx)
-                        elif ch3 == 'B':  # Down arrow
-                            selected_idx = (selected_idx + 1) % total
-                            draw(selected_idx)
-                else:
+            while True:
+                key = read_key(raw_fd=fd)
+                if not key:
                     erase_lines(frame_lines)
                     return curr
-            elif ch1 in ('k', 'K'):
-                selected_idx = (selected_idx - 1) % total
-                draw(selected_idx)
-            elif ch1 in ('j', 'J'):
-                selected_idx = (selected_idx + 1) % total
-                draw(selected_idx)
-            elif ch1 in ('\r', '\n'):
-                erase_lines(frame_lines)
-                return models_catalog[selected_idx][1]
-            elif ch1 in ('q', 'Q', '\x03'):
-                erase_lines(frame_lines)
-                return curr
-            elif ch1 in "123456789":
-                for i, (num, m_id, _) in enumerate(models_catalog):
-                    if num == ch1:
-                        erase_lines(frame_lines)
-                        return m_id
+                if key == '\x1b[A':  # Up arrow
+                    selected_idx = (selected_idx - 1) % total
+                    draw(selected_idx)
+                elif key == '\x1b[B':  # Down arrow
+                    selected_idx = (selected_idx + 1) % total
+                    draw(selected_idx)
+                elif key == '\x1b':
+                    erase_lines(frame_lines)
+                    return curr
+                elif key in ('k', 'K'):
+                    selected_idx = (selected_idx - 1) % total
+                    draw(selected_idx)
+                elif key in ('j', 'J'):
+                    selected_idx = (selected_idx + 1) % total
+                    draw(selected_idx)
+                elif key in ('\r', '\n'):
+                    erase_lines(frame_lines)
+                    return models_catalog[selected_idx][1]
+                elif key in ('q', 'Q', '\x03'):
+                    erase_lines(frame_lines)
+                    return curr
+                elif key in "123456789":
+                    for i, (num, m_id, _) in enumerate(models_catalog):
+                        if num == key:
+                            erase_lines(frame_lines)
+                            return m_id
     finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         sys.stdout.write("\033[?25h")
         sys.stdout.flush()
 
@@ -847,13 +1121,35 @@ SETTINGS_OPTIONS = [
     ("0", "exit",                    "Return to Prompt",           "Close settings menu"),
 ]
 
-def read_key():
-    """Read a single keypress (including escape sequences for arrows)."""
-    import sys, os, select, termios, tty
-    fd = sys.stdin.fileno()
+@contextlib.contextmanager
+def _cbreak_terminal(fd=None):
+    """Put stdin in cbreak mode on Unix if termios/tty are available; no-op on Windows."""
+    if not (_HAS_TERMIOS and fd is not None):
+        yield
+        return
     old_settings = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd)
+        yield
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+
+def read_key(raw_fd=None):
+    """Read a single keypress cross-platform (termios on Unix, msvcrt.getch on Windows)."""
+    if msvcrt is not None and not _HAS_TERMIOS:
+        raw_b = msvcrt.getch()
+        if raw_b in (b"\x00", b"\xe0"):
+            ext = msvcrt.getch()
+            arrow_map = {b"H": "\x1b[A", b"P": "\x1b[B", b"M": "\x1b[C", b"K": "\x1b[D"}
+            return arrow_map.get(ext, "")
+        return raw_b.decode("latin1", errors="replace")
+
+    if not _HAS_TERMIOS:
+        return sys.stdin.read(1)
+
+    fd = raw_fd if raw_fd is not None else sys.stdin.fileno()
+    with _cbreak_terminal(None if raw_fd is not None else fd):
         b1 = os.read(fd, 1)
         if not b1:
             return ''
@@ -867,8 +1163,6 @@ def read_key():
                     return '\x1b[' + ch3
             return '\x1b'
         return ch1
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 
 def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagent_mgr):
@@ -876,8 +1170,7 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
         show_help()
         return
 
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
+    fd = sys.stdin.fileno() if hasattr(sys.stdin, "fileno") else None
 
     def erase_lines(n):
         if n <= 0:
@@ -1005,37 +1298,32 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
     switched_model_name = None
 
     try:
-        tty.setcbreak(fd)
-        sys.stdout.write("\033[?25l")
-        draw_main(main_selected_idx)
+        with _cbreak_terminal(fd):
+            sys.stdout.write("\033[?25l")
+            draw_main(main_selected_idx)
 
-        while True:
-            b1 = os.read(fd, 1)
-            if not b1:
-                break
-            ch1 = b1.decode("latin1", errors="replace")
+            while True:
+                ch1 = read_key(raw_fd=fd)
+                if not ch1:
+                    break
 
-            if ch1 == '\x1b':
-                r, _, _ = select.select([fd], [], [], 0.05)
-                if r:
-                    ch2 = os.read(fd, 1).decode("latin1", errors="replace")
-                    if ch2 == '[':
-                        ch3 = os.read(fd, 1).decode("latin1", errors="replace")
-                        if ch3 == 'A':  # Up arrow
-                            if view == "main":
-                                main_selected_idx = (main_selected_idx - 1) % main_total
-                                draw_main(main_selected_idx)
-                            else:
-                                model_selected_idx = (model_selected_idx - 1) % model_total
-                                draw_model(model_selected_idx)
-                        elif ch3 == 'B':  # Down arrow
-                            if view == "main":
-                                main_selected_idx = (main_selected_idx + 1) % main_total
-                                draw_main(main_selected_idx)
-                            else:
-                                model_selected_idx = (model_selected_idx + 1) % model_total
-                                draw_model(model_selected_idx)
-                else:
+                if ch1 == '\x1b[A':  # Up arrow
+                    if view == "main":
+                        main_selected_idx = (main_selected_idx - 1) % main_total
+                        draw_main(main_selected_idx)
+                    else:
+                        model_selected_idx = (model_selected_idx - 1) % model_total
+                        draw_model(model_selected_idx)
+
+                elif ch1 == '\x1b[B':  # Down arrow
+                    if view == "main":
+                        main_selected_idx = (main_selected_idx + 1) % main_total
+                        draw_main(main_selected_idx)
+                    else:
+                        model_selected_idx = (model_selected_idx + 1) % model_total
+                        draw_model(model_selected_idx)
+
+                elif ch1 == '\x1b':
                     # Standalone ESC pressed!
                     if view == "model":
                         erase_lines(rendered_lines)
@@ -1047,98 +1335,37 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                         rendered_lines = 0
                         break
 
-            elif ch1 in ('k', 'K'):
-                if view == "main":
-                    main_selected_idx = (main_selected_idx - 1) % main_total
-                    draw_main(main_selected_idx)
-                else:
-                    model_selected_idx = (model_selected_idx - 1) % model_total
-                    draw_model(model_selected_idx)
-
-            elif ch1 in ('j', 'J'):
-                if view == "main":
-                    main_selected_idx = (main_selected_idx + 1) % main_total
-                    draw_main(main_selected_idx)
-                else:
-                    model_selected_idx = (model_selected_idx + 1) % model_total
-                    draw_model(model_selected_idx)
-
-            elif ch1 in ('q', 'Q'):
-                if view == "model":
-                    erase_lines(rendered_lines)
-                    rendered_lines = 0
-                    view = "main"
-                    draw_main(main_selected_idx)
-                else:
-                    erase_lines(rendered_lines)
-                    rendered_lines = 0
-                    break
-
-            elif ch1 in ('\r', '\n'):
-                if view == "main":
-                    chosen_key = SETTINGS_OPTIONS[main_selected_idx][1]
-                    if chosen_key == "model":
-                        erase_lines(rendered_lines)
-                        rendered_lines = 0
-                        view = "model"
-                        for mi, m_item in enumerate(model_options):
-                            if m_item[1] == config.get("model"):
-                                model_selected_idx = mi
-                                break
-                        draw_model(model_selected_idx)
-                    elif chosen_key == "theme":
-                        _cycle_theme_live()
-                        main_selected_idx = 1
+                elif ch1 in ('k', 'K'):
+                    if view == "main":
+                        main_selected_idx = (main_selected_idx - 1) % main_total
                         draw_main(main_selected_idx)
-                    elif chosen_key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
-                        if chosen_key == "confirm_commands":
-                            config[chosen_key] = not config.get(chosen_key, True)
-                        else:
-                            config[chosen_key] = not config.get(chosen_key, False)
-                        _config.save_config(config, config.get("profile"))
-                        draw_main(main_selected_idx)
-                    elif chosen_key == "exit":
-                        erase_lines(rendered_lines)
-                        rendered_lines = 0
-                        break
                     else:
-                        erase_lines(rendered_lines)
-                        rendered_lines = 0
-                        action_to_run = chosen_key
-                        break
-                else:
-                    selected_model = model_options[model_selected_idx][1]
-                    if selected_model == "back":
+                        model_selected_idx = (model_selected_idx - 1) % model_total
+                        draw_model(model_selected_idx)
+
+                elif ch1 in ('j', 'J'):
+                    if view == "main":
+                        main_selected_idx = (main_selected_idx + 1) % main_total
+                        draw_main(main_selected_idx)
+                    else:
+                        model_selected_idx = (model_selected_idx + 1) % model_total
+                        draw_model(model_selected_idx)
+
+                elif ch1 in ('q', 'Q'):
+                    if view == "model":
                         erase_lines(rendered_lines)
                         rendered_lines = 0
                         view = "main"
                         draw_main(main_selected_idx)
                     else:
-                        config["model"] = selected_model
-                        _config.save_config(config)
-                        switched_model_name = selected_model
                         erase_lines(rendered_lines)
                         rendered_lines = 0
                         break
 
-            elif ch1 in "0123456789" or ch1.upper() in "TSMCON":
-                if view == "main":
-                    # Handle both numeric and letter shortcuts
-                    target_key = None
-                    if ch1 in "0123456789":
-                        for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
-                            if num == ch1:
-                                target_key = key
-                                break
-                    else:
-                        # Letter shortcut
-                        for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
-                            if num.upper() == ch1.upper():
-                                target_key = key
-                                break
-                    if target_key:
-                        key = target_key
-                        if key == "model":
+                elif ch1 in ('\r', '\n'):
+                    if view == "main":
+                        chosen_key = SETTINGS_OPTIONS[main_selected_idx][1]
+                        if chosen_key == "model":
                             erase_lines(rendered_lines)
                             rendered_lines = 0
                             view = "model"
@@ -1147,57 +1374,117 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                                     model_selected_idx = mi
                                     break
                             draw_model(model_selected_idx)
-                        elif key == "theme":
+                        elif chosen_key == "theme":
                             _cycle_theme_live()
-                            for idx_opt, (_, ok_key, _, _) in enumerate(SETTINGS_OPTIONS):
-                                if ok_key == "theme":
-                                    main_selected_idx = idx_opt
-                                    break
+                            main_selected_idx = 1
                             draw_main(main_selected_idx)
-                        elif key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
-                            if key == "confirm_commands":
-                                config[key] = not config.get(key, True)
+                        elif chosen_key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
+                            if chosen_key == "confirm_commands":
+                                config[chosen_key] = not config.get(chosen_key, True)
                             else:
-                                config[key] = not config.get(key, False)
+                                config[chosen_key] = not config.get(chosen_key, False)
                             _config.save_config(config, config.get("profile"))
-                            for idx_opt, (_, ok_key, _, _) in enumerate(SETTINGS_OPTIONS):
-                                if ok_key == key:
-                                    main_selected_idx = idx_opt
-                                    break
                             draw_main(main_selected_idx)
-                        elif key == "exit":
+                        elif chosen_key == "exit":
                             erase_lines(rendered_lines)
                             rendered_lines = 0
-                            action_to_run = None
                             break
                         else:
                             erase_lines(rendered_lines)
                             rendered_lines = 0
-                            action_to_run = key
+                            action_to_run = chosen_key
                             break
-                    if action_to_run or (view == "main" and ch1 == "0"):
-                        break
-                else:
-                    for item in model_options:
-                        if item[0] == ch1:
-                            if item[1] == "back":
+                    else:
+                        selected_model = model_options[model_selected_idx][1]
+                        if selected_model == "back":
+                            erase_lines(rendered_lines)
+                            rendered_lines = 0
+                            view = "main"
+                            draw_main(main_selected_idx)
+                        else:
+                            config["model"] = selected_model
+                            _config.save_config(config)
+                            switched_model_name = selected_model
+                            erase_lines(rendered_lines)
+                            rendered_lines = 0
+                            break
+
+                elif ch1 in "0123456789" or ch1.upper() in "TSMCON":
+                    if view == "main":
+                        # Handle both numeric and letter shortcuts
+                        target_key = None
+                        if ch1 in "0123456789":
+                            for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
+                                if num == ch1:
+                                    target_key = key
+                                    break
+                        else:
+                            # Letter shortcut
+                            for i, (num, key, _, _) in enumerate(SETTINGS_OPTIONS):
+                                if num.upper() == ch1.upper():
+                                    target_key = key
+                                    break
+                        if target_key:
+                            key = target_key
+                            if key == "model":
                                 erase_lines(rendered_lines)
                                 rendered_lines = 0
-                                view = "main"
+                                view = "model"
+                                for mi, m_item in enumerate(model_options):
+                                    if m_item[1] == config.get("model"):
+                                        model_selected_idx = mi
+                                        break
+                                draw_model(model_selected_idx)
+                            elif key == "theme":
+                                _cycle_theme_live()
+                                for idx_opt, (_, ok_key, _, _) in enumerate(SETTINGS_OPTIONS):
+                                    if ok_key == "theme":
+                                        main_selected_idx = idx_opt
+                                        break
                                 draw_main(main_selected_idx)
-                            else:
-                                config["model"] = item[1]
-                                _config.save_config(config)
-                                switched_model_name = item[1]
+                            elif key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
+                                if key == "confirm_commands":
+                                    config[key] = not config.get(key, True)
+                                else:
+                                    config[key] = not config.get(key, False)
+                                _config.save_config(config, config.get("profile"))
+                                for idx_opt, (_, ok_key, _, _) in enumerate(SETTINGS_OPTIONS):
+                                    if ok_key == key:
+                                        main_selected_idx = idx_opt
+                                        break
+                                draw_main(main_selected_idx)
+                            elif key == "exit":
                                 erase_lines(rendered_lines)
                                 rendered_lines = 0
+                                action_to_run = None
                                 break
+                            else:
+                                erase_lines(rendered_lines)
+                                rendered_lines = 0
+                                action_to_run = key
+                                break
+                        if action_to_run or (view == "main" and ch1 == "0"):
                             break
-                    if switched_model_name:
-                        break
+                    else:
+                        for item in model_options:
+                            if item[0] == ch1:
+                                if item[1] == "back":
+                                    erase_lines(rendered_lines)
+                                    rendered_lines = 0
+                                    view = "main"
+                                    draw_main(main_selected_idx)
+                                else:
+                                    config["model"] = item[1]
+                                    _config.save_config(config)
+                                    switched_model_name = item[1]
+                                    erase_lines(rendered_lines)
+                                    rendered_lines = 0
+                                    break
+                                break
+                        if switched_model_name:
+                            break
 
     finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         sys.stdout.write("\033[?25h")
         sys.stdout.flush()
 

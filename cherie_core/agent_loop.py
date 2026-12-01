@@ -1,5 +1,7 @@
 """System prompt construction, autonomous agent execution loop, and CLI/REPL entrypoint."""
 
+import concurrent.futures
+import inspect
 import json
 import os
 import re
@@ -7,17 +9,28 @@ import sys
 import time
 from pathlib import Path
 
-from rich import box
-from rich.console import Group
-from rich.live import Live
-from rich.markdown import Markdown
-from rich.markup import escape
-from rich.panel import Panel
-from rich.segment import Segment
-from rich.table import Table
-from rich.text import Text
-
 from . import api, config as _config, grounding, memory as _memory, mcp_client, safety, subagent, tools, ui, utils
+
+try:
+    from rich import box
+    from rich.console import Group
+    from rich.live import Live
+    from rich.markdown import Markdown
+    from rich.markup import escape
+    from rich.panel import Panel
+    from rich.segment import Segment
+    from rich.table import Table
+    from rich.text import Text
+except ImportError:
+    box = ui.box
+    Group = ui.Group
+    Live = ui.Live
+    Markdown = ui.Markdown
+    escape = ui.escape
+    Panel = ui.Panel
+    Segment = ui.Segment
+    Table = ui.Table
+    Text = ui.Text
 
 
 BASE_SYSTEM_PROMPT = """You are Cherie, a personal autonomous software engineering agent created by Akashranjan Rajathi (using NVIDIA Build / OpenAI-compatible APIs for model inference).
@@ -153,6 +166,413 @@ def _build_mcp_prompt_block(mcp_mgr):
     return mcp_mgr.get_system_prompt_block()
 
 
+PARALLEL_SAFE_TOOLS = frozenset({
+    "read_file",
+    "list_directory",
+    "search_files",
+    "find_files",
+    "web_search",
+    "fetch_url",
+    "git_log",
+    "list_processes",
+    "read_env_file",
+    "inspect_image",
+})
+
+SEQUENTIAL_TOOLS = frozenset({
+    "write_file",
+    "edit_file",
+    "delete_file",
+    "move_file",
+    "run_command",
+    "patch_file",
+})
+
+PASSIVE_READ_TOOLS = frozenset({
+    "read_file",
+    "search_files",
+    "list_directory",
+    "find_files",
+})
+
+SPECIALIST_ALLOWED_TOOLS = frozenset({
+    "read_file",
+    "list_directory",
+    "search_files",
+    "find_files",
+    "web_search",
+})
+
+
+def _get_specialist_tools_schema():
+    """Return subset of TOOLS_SCHEMA allowed for specialist models."""
+    return [
+        schema for schema in tools.TOOLS_SCHEMA
+        if schema.get("function", {}).get("name") in SPECIALIST_ALLOWED_TOOLS
+    ]
+
+
+def _run_specialist_loop(spec, task_prompt, ctx_code, config, theme, tracker, max_rounds=3):
+    """Run a bounded read-only tool loop for a specialist and return final text output."""
+    spec_model = spec["model"]
+    user_msg = f"{task_prompt}\n\n[CONTEXT / RELEVANT CODE]:\n{ctx_code}" if ctx_code else task_prompt
+    spec_messages = [
+        {"role": "system", "content": spec["system_prompt"]},
+        {"role": "user", "content": user_msg},
+    ]
+    specialist_schemas = _get_specialist_tools_schema()
+    thinking_parts = []
+    clean_spec = ""
+    total_tokens = 0
+    t_start = time.time()
+
+    for round_idx in range(max_rounds + 1):
+        use_tools = round_idx < max_rounds and bool(specialist_schemas)
+        t_call = time.time()
+        spec_resp = _call_with_budget(
+            api.call_nvidia_api,
+            spec_messages,
+            config,
+            model_override=spec_model,
+            include_tools=use_tools,
+            tool_schemas=specialist_schemas if use_tools else None,
+        )
+        call_elapsed = time.time() - t_call
+        spec_usage = spec_resp.get("usage", {})
+        tracker.add(spec_usage, call_elapsed)
+        total_tokens += spec_usage.get("total_tokens", 0)
+
+        msg = spec_resp["choices"][0]["message"]
+        raw_content = msg.get("content") or ""
+        spec_reasoning = msg.get("reasoning_content") or ""
+        spec_inline_thinking, clean_chunk = utils.extract_model_text(raw_content)
+        combined_think = "\n\n".join(filter(None, [spec_reasoning, spec_inline_thinking])).strip()
+        if combined_think:
+            thinking_parts.append(combined_think)
+
+        tcs = msg.get("tool_calls")
+        if not tcs and "<tool_call>" in raw_content:
+            parsed_xml = utils.parse_xml_tool_calls(raw_content)
+            if parsed_xml:
+                tcs = parsed_xml
+                clean_chunk = re.sub(r"<tool_call>.*?</tool_call>", "", clean_chunk, flags=re.DOTALL).strip()
+
+        if not tcs or not use_tools:
+            clean_spec = clean_chunk
+            break
+
+        spec_messages.append({
+            "role": "assistant",
+            "content": raw_content,
+            "tool_calls": tcs,
+        })
+        for tc in tcs:
+            fn, tc_args, tc_id = _parse_tool_call_entry(tc)
+            if fn in SPECIALIST_ALLOWED_TOOLS:
+                tool_out, log_line, _ = _execute_readonly_tool(fn, tc_args, config, theme)
+                if log_line:
+                    ui.console.print(f"  [dim][Specialist Tool][/dim] {log_line}")
+            else:
+                tool_out = (
+                    f"[SPECIALIST DENIED] Tool '{fn}' is not permitted for specialists. "
+                    f"Allowed read-only tools: {', '.join(sorted(SPECIALIST_ALLOWED_TOOLS))}."
+                )
+            spec_messages.append({
+                "role": "tool",
+                "tool_call_id": tc_id,
+                "name": fn,
+                "content": str(tool_out),
+            })
+
+    total_elapsed = time.time() - t_start
+    all_thinking = "\n\n".join(thinking_parts).strip()
+    return clean_spec, all_thinking, total_tokens, total_elapsed
+
+
+def _parse_tool_call_entry(tool_call):
+    """Parse an OpenAI-style tool_call dict into (func_name, args, call_id)."""
+    func_name = tool_call["function"]["name"]
+    raw_args = tool_call["function"].get("arguments", "{}")
+    call_id = tool_call["id"]
+    try:
+        args = json.loads(raw_args)
+    except Exception:
+        args = {}
+    return func_name, args, call_id
+
+
+def _group_tool_call_segments(tool_calls):
+    """Group tool_calls into contiguous (is_parallel, entries) segments preserving order."""
+    segments = []
+    for tc in tool_calls:
+        entry = _parse_tool_call_entry(tc)
+        is_par = entry[0] in PARALLEL_SAFE_TOOLS
+        if segments and segments[-1][0] and is_par:
+            segments[-1][1].append(entry)
+        else:
+            segments.append((is_par, [entry]))
+    return segments
+
+
+def _apply_readonly_meta(meta, session_read_files, session_verified_urls, session_failed_urls):
+    """Apply session tracking metadata returned by a parallel-safe read-only tool."""
+    if "read_rel" in meta:
+        session_read_files.add(meta["read_rel"])
+    for u in meta.get("verified_urls", ()):
+        session_verified_urls.add(u)
+    if "failed_url" in meta:
+        u, reason = meta["failed_url"]
+        session_failed_urls[u] = reason
+
+
+def _compute_remaining_budget_chars(tracker, config, messages=None):
+    """Estimate remaining context character budget from tracker usage vs model context limit."""
+    max_limit = _config.get_model_context_limits(config)["max_limit"]
+    used_tokens = 0
+    if tracker is not None:
+        last_ctx = getattr(tracker, "last_context_tokens", 0)
+        tot_tok = getattr(tracker, "total_tokens", 0)
+        if isinstance(last_ctx, (int, float)) and last_ctx > 0:
+            used_tokens = int(last_ctx)
+        elif isinstance(tot_tok, (int, float)) and tot_tok > 0:
+            used_tokens = int(tot_tok)
+    if used_tokens <= 0 and messages:
+        used_tokens = utils.estimate_token_count(messages)
+    remaining_tokens = max(0, max_limit - used_tokens)
+    return remaining_tokens * 3
+
+
+def _call_with_budget(fn, *args, remaining_budget_chars=None, **kwargs):
+    """Call tool implementation passing optional kwargs only if its signature accepts them."""
+    optional_kwargs = dict(kwargs)
+    if remaining_budget_chars is not None:
+        optional_kwargs["remaining_budget_chars"] = remaining_budget_chars
+    if optional_kwargs:
+        target = fn
+        side_eff = getattr(fn, "side_effect", None)
+        if callable(side_eff):
+            target = side_eff
+        try:
+            sig = inspect.signature(target)
+            has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+            if not has_varkw:
+                optional_kwargs = {k: v for k, v in optional_kwargs.items() if k in sig.parameters}
+        except (TypeError, ValueError):
+            optional_kwargs = {}
+    return fn(*args, **optional_kwargs)
+
+
+def _execute_parallel_batch(entries, config, theme, call_signature_counts, consecutive_passive_reads,
+                            session_read_files, session_verified_urls, session_failed_urls,
+                            remaining_budget_chars=None):
+    """Execute a contiguous batch of PARALLEL_SAFE_TOOLS concurrently and return ordered results."""
+    slot_states = []
+    to_run = []
+
+    for idx, (func_name, args, call_id) in enumerate(entries):
+        call_sig = (func_name, json.dumps(args, sort_keys=True))
+        call_signature_counts[call_sig] = call_signature_counts.get(call_sig, 0) + 1
+        throttled = False
+
+        if func_name in PASSIVE_READ_TOOLS:
+            consecutive_passive_reads += 1
+            block_limit = 3 if func_name == "read_file" else 2
+            if call_signature_counts[call_sig] >= block_limit:
+                blocked_msg = (
+                    f"[CIRCUIT BREAKER ACTIVATED] Repetitive tool call detected: You have already executed '{func_name}' with these exact parameters {call_signature_counts[call_sig]} times. "
+                    f"Repeating identical searches is forbidden. Use the file contents already in context or pivot to a different query/command."
+                )
+                slot_states.append({
+                    "blocked": True,
+                    "count": call_signature_counts[call_sig],
+                    "output": blocked_msg,
+                    "func_name": func_name,
+                    "call_id": call_id,
+                })
+                continue
+            throttled = consecutive_passive_reads >= 15
+        else:
+            consecutive_passive_reads = 0
+
+        slot_states.append({
+            "blocked": False,
+            "throttled": throttled,
+            "func_name": func_name,
+            "call_id": call_id,
+        })
+        to_run.append((idx, func_name, args))
+
+    results = {}
+    if len(to_run) > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            future_map = {
+                idx: executor.submit(_execute_readonly_tool, fn, a, config, theme, remaining_budget_chars)
+                for idx, fn, a in to_run
+            }
+            for idx, fut in future_map.items():
+                fn = entries[idx][0]
+                try:
+                    results[idx] = fut.result()
+                except Exception as exc:
+                    results[idx] = (f"[ERROR] Tool '{fn}' failed: {exc}", None, {})
+    elif len(to_run) == 1:
+        idx, fn, a = to_run[0]
+        try:
+            results[idx] = _execute_readonly_tool(fn, a, config, theme, remaining_budget_chars)
+        except Exception as exc:
+            results[idx] = (f"[ERROR] Tool '{fn}' failed: {exc}", None, {})
+
+    tool_messages = []
+    last_tool_used = ""
+    for idx, state in enumerate(slot_states):
+        func_name = state["func_name"]
+        call_id = state["call_id"]
+        if state["blocked"]:
+            ui.console.print(f"[bold yellow][ANTI-LOOP] Repetitive '{func_name}' blocked ({state['count']}x). Forcing active pivot...[/bold yellow]")
+            tool_messages.append({
+                "role": "tool",
+                "tool_call_id": call_id,
+                "name": func_name,
+                "content": str(state["output"]),
+            })
+            continue
+
+        tool_output, log_line, meta = results[idx]
+        if log_line:
+            ui.console.print(log_line)
+        _apply_readonly_meta(meta, session_read_files, session_verified_urls, session_failed_urls)
+        last_tool_used = func_name
+
+        if state["throttled"]:
+            tool_output = str(tool_output) + "\n\n[ORCHESTRATOR DIRECTIVE] You have performed 15+ consecutive read/search calls. If you have inspected all relevant files, synthesize only verified facts or run tests via run_command."
+
+        tool_messages.append({
+            "role": "tool",
+            "tool_call_id": call_id,
+            "name": func_name,
+            "content": str(tool_output),
+        })
+
+    return tool_messages, consecutive_passive_reads, last_tool_used
+
+
+def _execute_readonly_tool(func_name, args, config, theme, remaining_budget_chars=None):
+    """Execute a read-only parallel-safe tool and return (output, log_line, meta_updates)."""
+    meta = {}
+    if func_name == "read_file":
+        path = args.get("path", "")
+        tool_output = _call_with_budget(
+            tools.tool_read_file,
+            path,
+            args.get("start_line", 1),
+            args.get("max_lines", 200),
+            remaining_budget_chars=remaining_budget_chars,
+        )
+        if not str(tool_output).startswith(("Error:", "[ERROR]")):
+            meta["read_rel"] = grounding._normalize_ws_rel(path, _config.WORKSPACE_ROOT)
+        line_count = max(0, len(str(tool_output).splitlines()) - 1)
+        log_line = f"[bold {theme['primary']}]● Reading[/] [white]{escape(str(path))}[/white] [dim]({line_count} lines)[/dim]"
+        return tool_output, log_line, meta
+
+    if func_name == "list_directory":
+        path = args.get("path", ".")
+        tool_output = tools.tool_list_directory(path)
+        log_line = f"[bold {theme['primary']}]● Listing[/] [white]{escape(str(path))}[/white] [dim]({len(str(tool_output).splitlines())} items)[/dim]"
+        return tool_output, log_line, meta
+
+    if func_name == "search_files":
+        query = args.get("query", "")
+        tool_output = tools.tool_search_files(
+            query,
+            args.get("directory", "."),
+            regex=bool(args.get("regex", False)),
+        )
+        log_line = f"[bold {theme['primary']}]● Searching[/] [white]'{escape(str(query))}'[/white] [dim]({len(str(tool_output).splitlines())} matches)[/dim]"
+        return tool_output, log_line, meta
+
+    if func_name == "find_files":
+        pat = args.get("pattern", "")
+        d = args.get("directory", ".")
+        tool_output = tools.tool_find_files(pat, d)
+        log_line = f"[bold {theme['primary']}]● Finding[/] [white]'{escape(str(pat))}'[/white] [dim]({len(str(tool_output).splitlines())} matches)[/dim]"
+        return tool_output, log_line, meta
+
+    if func_name == "inspect_image":
+        img_path = args.get("path", "")
+        img_prompt = args.get("prompt", "Analyze this image in detail and extract any relevant code, errors, or text.")
+        log_line = f"[bold cyan][VISION][/bold cyan] Inspecting image: [white]{escape(str(img_path))}[/white]"
+        tool_output = tools.tool_inspect_image(img_path, img_prompt, config)
+        return tool_output, log_line, meta
+
+    if func_name == "web_search":
+        q = args.get("query", "")
+        max_res = args.get("max_results", 6)
+        log_line = f"[bold cyan][WEB SEARCH][/bold cyan] Searching: [white]{escape(str(q))}[/white]"
+        tool_output = _call_with_budget(
+            tools.tool_web_search,
+            q,
+            max_res,
+            remaining_budget_chars=remaining_budget_chars,
+        )
+        meta["verified_urls"] = [u.rstrip(".,;:!?") for u in tools._parse_web_search_urls(tool_output)]
+        return tool_output, log_line, meta
+
+    if func_name == "fetch_url":
+        target_url = args.get("url", "")
+        timeout_val = args.get("timeout", 15)
+        offset_val = args.get("offset", 0)
+        max_chars_val = args.get("max_chars", 8000)
+        log_line = f"[bold cyan][FETCH][/bold cyan] Fetching: [white]{escape(str(target_url))}[/white]"
+        tool_output = _call_with_budget(
+            tools.tool_fetch_url,
+            target_url,
+            timeout_val,
+            offset=offset_val,
+            max_chars=max_chars_val,
+            remaining_budget_chars=remaining_budget_chars,
+        )
+        if not str(tool_output).startswith("[fetch_url ERROR]"):
+            verified = []
+            if target_url:
+                verified.append(target_url.strip().rstrip(".,;:!?"))
+            final_m = re.match(r"^\[Fetched HTTP \d+ \| URL: ([^\]]+)\]", str(tool_output))
+            if final_m:
+                verified.append(final_m.group(1).strip().rstrip(".,;:!?"))
+            for dl_u in re.findall(r"->\s*(https?://\S+)", str(tool_output)):
+                verified.append(dl_u.strip().rstrip(".,;:!?"))
+            meta["verified_urls"] = verified
+        else:
+            http_err_m = re.search(r"HTTP\s+(404|410)\b", str(tool_output))
+            if http_err_m and target_url:
+                meta["failed_url"] = (target_url.strip().rstrip(".,;:!?"), f"HTTP {http_err_m.group(1)}")
+        return tool_output, log_line, meta
+
+    if func_name == "git_log":
+        gl_path = args.get("path", ".")
+        gl_max = args.get("max_entries", 10)
+        gl_file = args.get("file_path", None)
+        label = f" (file: {gl_file})" if gl_file else ""
+        log_line = f"[bold cyan][GIT LOG][/bold cyan] Last {gl_max} commits{label}"
+        tool_output = tools.tool_git_log(gl_path, gl_max, gl_file)
+        return tool_output, log_line, meta
+
+    if func_name == "list_processes":
+        lp_port = args.get("port", None)
+        lp_name = args.get("name_filter", None)
+        label = f" port {lp_port}" if lp_port else (f" name '{lp_name}'" if lp_name else "")
+        log_line = f"[bold cyan][PROCS][/bold cyan] Listing processes{label}"
+        tool_output = tools.tool_list_processes(lp_port, lp_name)
+        return tool_output, log_line, meta
+
+    if func_name == "read_env_file":
+        env_path = args.get("path", ".env")
+        log_line = f"[bold cyan][ENV][/bold cyan] Reading env file: [white]{escape(str(env_path))}[/white]"
+        tool_output = tools.tool_read_env_file(env_path)
+        return tool_output, log_line, meta
+
+    return f"Unknown tool '{func_name}'", None, meta
+
+
 def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations=None, history=None, subagent_mgr=None, mcp_mgr=None):
     if subagent_mgr is None:
         subagent_mgr = subagent.SubagentManager()
@@ -168,24 +588,30 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
     if mcp_mgr and mcp_mgr.has_servers():
         merged_tool_schemas.extend(mcp_mgr.get_all_tool_schemas())
 
+    call_signature_counts = {}
+    session_read_files = set()
+    ctx_mgr = utils.ContextManager(
+        config,
+        session_read_files=session_read_files,
+        call_signature_counts=call_signature_counts,
+    )
+
     is_continue_cmd = task.strip().lower() in (
         "continue", "continue where we left", "proceed", "keep going", "resume", "go on", "run"
     )
 
     if is_continue_cmd and history:
-        # Only compact older bulky tool outputs when token pressure is genuinely high
+        # Only compact older bulky tool outputs when token pressure exceeds the soft limit
         hist_tokens = utils.estimate_token_count(history)
-        compacted = []
-        for idx_h, m in enumerate(history):
-            is_recent = idx_h >= max(0, len(history) - 10)
-            if hist_tokens > 55000 and not is_recent and m.get("role") == "tool" and len(m.get("content", "")) > 1200:
-                m_copy = dict(m)
-                lines = m_copy["content"].splitlines()
-                m_copy["content"] = "\n".join(lines[:3]) + f"\n... [Context compacted: {len(lines)-3} lines pruned for token efficiency — call read_file to inspect again] ..."
-                compacted.append(m_copy)
-            else:
-                compacted.append(m)
-        messages = compacted
+        if hist_tokens > ctx_mgr.soft_limit:
+            messages = ctx_mgr.prune_old_tool_outputs(
+                history,
+                recent_keep=10,
+                min_chars=1200,
+                marker_suffix="inspect again",
+            )
+        else:
+            messages = list(history)
         if messages and messages[0]["role"] == "system":
             messages[0]["content"] = system_prompt
         # Inject high-directive active prompt
@@ -224,7 +650,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
     ui.console.print()
 
     iteration = 0
-    call_signature_counts = {}
     consecutive_passive_reads = 0
     last_tool_used = ""
     grounding_retries = 0
@@ -234,7 +659,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
     last_command_failed = False
     dirty_code_files = set()
     read_before_edit_warned = set()
-    session_read_files = set()
     session_verified_urls = set()
     session_failed_urls = {}
     for m in messages:
@@ -291,19 +715,9 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
     try:
         while True:
             iteration += 1
-            
-            # FEATURE B: Context Window Token Guard (Step 6)
-            estimate = utils.estimate_token_count(messages)
-            if estimate > 90000:
-                ui.console.print(f"[bold yellow]⚠ Context window approaching limit ({estimate:,} est. tokens). Compacting older turns...[/bold yellow]")
-                # Keep system message (index 0) + last 12 messages
-                if len(messages) > 12:
-                    messages = [messages[0]] + messages[-12:]
-            
-            # FEATURE B: Context Window Token Guard (Step 5) - Apply compaction if needed
-            if estimate > 80000 and len(messages) > 21: # System + 20
-                messages = utils.compact_messages(messages, keep=20)
-                
+
+            messages = ctx_mgr.check_and_compact(messages)
+
             if max_iterations and iteration > max_iterations:
                 break
 
@@ -317,27 +731,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                         "Before writing any bug report or calling finish_task, ensure every cited file, symbol, and verbatim code snippet was directly read via read_file."
                     )
                 })
-
-            # Smart Context Compaction: ONLY prune older tool outputs under genuine token/length pressure,
-            # and preserve read_file allow-lists so compacted files can always be re-read.
-            if estimate > 55000 or len(messages) > 40:
-                for i, m in enumerate(messages[2:-8]):
-                    c_str = m.get("content", "")
-                    if m.get("role") == "tool" and len(c_str) > 1500 and "[Context compacted:" not in c_str:
-                        lines = c_str.splitlines()
-                        first_l = lines[0] if lines else ""
-                        fm = re.match(r"^File:\s+(.+?)\s+\(Lines\s+\d+", first_l)
-                        if fm:
-                            pruned_path = fm.group(1).strip().lstrip("./")
-                            session_read_files.discard(pruned_path)
-                            # Allow re-reading compacted files without hitting anti-loop block
-                            for sig_k in list(call_signature_counts.keys()):
-                                if sig_k[0] == "read_file" and pruned_path in sig_k[1]:
-                                    call_signature_counts.pop(sig_k, None)
-                        messages[2 + i] = {
-                            **m,
-                            "content": "\n".join(lines[:3]) + f"\n... [Context compacted: {len(lines)-3} lines pruned for token efficiency — call read_file to re-inspect] ..."
-                        }
 
             session_tokens_label = f" · {tracker.total_tokens:,} tokens" if tracker.total_tokens > 0 else ""
             response = None
@@ -597,38 +990,23 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
             if clean_content and not streamed_reply:
                 ui.console.print(f"  [dim]{escape(clean_content.splitlines()[0][:110])}[/dim]")
 
-            for tool_call in tool_calls:
-                func_name = tool_call["function"]["name"]
-                raw_args = tool_call["function"].get("arguments", "{}")
-                call_id = tool_call["id"]
+            remaining_budget_chars = _compute_remaining_budget_chars(tracker, config, messages)
+            for is_parallel, seg_entries in _group_tool_call_segments(tool_calls):
+                if is_parallel:
+                    batch_msgs, consecutive_passive_reads, batch_last_tool = _execute_parallel_batch(
+                        seg_entries, config, theme, call_signature_counts, consecutive_passive_reads,
+                        session_read_files, session_verified_urls, session_failed_urls,
+                        remaining_budget_chars=remaining_budget_chars,
+                    )
+                    messages.extend(batch_msgs)
+                    if batch_last_tool:
+                        last_tool_used = batch_last_tool
+                    continue
 
-                try:
-                    args = json.loads(raw_args)
-                except Exception:
-                    args = {}
-
-                # Anti-Loop & Repetition Circuit Breaker
+                func_name, args, call_id = seg_entries[0]
                 call_sig = (func_name, json.dumps(args, sort_keys=True))
                 call_signature_counts[call_sig] = call_signature_counts.get(call_sig, 0) + 1
-
-                if func_name in ("read_file", "search_files", "list_directory", "find_files"):
-                    consecutive_passive_reads += 1
-                    block_limit = 3 if func_name == "read_file" else 2
-                    if call_signature_counts[call_sig] >= block_limit:
-                        ui.console.print(f"[bold yellow][ANTI-LOOP] Repetitive '{func_name}' blocked ({call_signature_counts[call_sig]}x). Forcing active pivot...[/bold yellow]")
-                        tool_output = (
-                            f"[CIRCUIT BREAKER ACTIVATED] Repetitive tool call detected: You have already executed '{func_name}' with these exact parameters {call_signature_counts[call_sig]} times. "
-                            f"Repeating identical searches is forbidden. Use the file contents already in context or pivot to a different query/command."
-                        )
-                        messages.append({
-                            "role": "tool",
-                            "tool_call_id": call_id,
-                            "name": func_name,
-                            "content": str(tool_output)
-                        })
-                        continue
-                else:
-                    consecutive_passive_reads = 0
+                consecutive_passive_reads = 0
 
                 if func_name == "write_file":
                     path = args.get("path", "")
@@ -691,6 +1069,7 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                     path = args.get("path", "")
                     target = args.get("target", "")
                     replacement = args.get("replacement", "")
+                    replace_all = bool(args.get("replace_all", False))
                     blocked_edit = False
                     resolved_edit = safety.resolve_in_workspace(path)
                     rel_edit = grounding._normalize_ws_rel(path, _config.WORKSPACE_ROOT)
@@ -700,7 +1079,11 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                             try:
                                 orig_edit_txt = p_edit.read_text(encoding="utf-8", errors="replace")
                                 if target and target in orig_edit_txt:
-                                    simulated_edit = orig_edit_txt.replace(target, replacement, 1)
+                                    simulated_edit = (
+                                        orig_edit_txt.replace(target, replacement)
+                                        if replace_all
+                                        else orig_edit_txt.replace(target, replacement, 1)
+                                    )
                                     if safety.is_plan_document_target(path, simulated_edit):
                                         pvr = safety.verify_plan_and_commands(simulated_edit, verified_urls=session_verified_urls, failed_urls=session_failed_urls)
                                         if not pvr["ok"]:
@@ -736,17 +1119,30 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                                 ui.console.print(f"[bold yellow]{escape(tool_output)}[/bold yellow]")
                     if not blocked_edit:
                         ui.console.print(f"[bold {theme['warn']}]● Editing[/] [white]{escape(str(path))}[/white]")
-                        tool_output = tools.tool_edit_file(path, target, replacement, checkpoint_mgr=checkpoint_mgr)
+                        tool_output = tools.tool_edit_file(
+                            path,
+                            target,
+                            replacement,
+                            checkpoint_mgr=checkpoint_mgr,
+                            replace_all=replace_all,
+                        )
                         ui.console.print(f"  [dim]↳ {escape(tool_output)}[/dim]")
                         if not str(tool_output).startswith(("[ERROR]", "Error:")) and safety._is_code_or_config_file(path):
                             dirty_code_files.add(rel_edit)
 
                 elif func_name == "run_command":
                     cmd = args.get("command", "")
+                    cmd_timeout = args.get("timeout")
                     safe_cmd = escape(cmd)
                     ui.console.print(f"[bold {theme['primary']}]● Running[/] [white]{safe_cmd}[/white]")
                     with ui.console.status(f"  [dim]↳ Executing...[/dim]", spinner="dots"):
-                        ret, out, err, elapsed = tools.tool_run_command(cmd)
+                        ret, out, err, elapsed = _call_with_budget(
+                            tools.tool_run_command,
+                            cmd,
+                            timeout=cmd_timeout,
+                            config=config,
+                            remaining_budget_chars=remaining_budget_chars,
+                        )
 
                     if ret == 0:
                         last_command_failed = False
@@ -766,30 +1162,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                         for el in err_lines:
                             ui.console.print(f"    [dim]│[/dim] [{theme['error']}]{escape(el)}[/]")
                     tool_output = f"Exit: {ret}\nSTDOUT:\n{out}\nSTDERR:\n{err}"
-
-                elif func_name == "read_file":
-                    path = args.get("path", "")
-                    tool_output = tools.tool_read_file(path, args.get("start_line", 1), args.get("max_lines", 200))
-                    if not tool_output.startswith(("Error:", "[ERROR]")):
-                        session_read_files.add(grounding._normalize_ws_rel(path, _config.WORKSPACE_ROOT))
-                    line_count = max(0, len(tool_output.splitlines()) - 1)
-                    ui.console.print(f"[bold {theme['primary']}]● Reading[/] [white]{escape(str(path))}[/white] [dim]({line_count} lines)[/dim]")
-
-                elif func_name == "list_directory":
-                    path = args.get("path", ".")
-                    tool_output = tools.tool_list_directory(path)
-                    ui.console.print(f"[bold {theme['primary']}]● Listing[/] [white]{escape(str(path))}[/white] [dim]({len(tool_output.splitlines())} items)[/dim]")
-
-                elif func_name == "search_files":
-                    query = args.get("query", "")
-                    tool_output = tools.tool_search_files(query, args.get("directory", "."))
-                    ui.console.print(f"[bold {theme['primary']}]● Searching[/] [white]'{escape(str(query))}'[/white] [dim]({len(tool_output.splitlines())} matches)[/dim]")
-
-                elif func_name == "find_files":
-                    pat = args.get("pattern", "")
-                    d = args.get("directory", ".")
-                    tool_output = tools.tool_find_files(pat, d)
-                    ui.console.print(f"[bold {theme['primary']}]● Finding[/] [white]'{escape(str(pat))}'[/white] [dim]({len(tool_output.splitlines())} matches)[/dim]")
 
                 elif func_name == "remember_fact":
                     fact_str = args.get("fact", "")
@@ -822,20 +1194,9 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                     ui.console.print(f"[bold magenta]⚡ Specialist: {spec_title}[/bold magenta] [dim]({spec_model})[/dim]...")
 
                     try:
-                        t0 = time.time()
-                        spec_messages = [
-                            {"role": "system", "content": spec["system_prompt"]},
-                            {"role": "user", "content": f"{task_prompt}\n\n[CONTEXT / RELEVANT CODE]:\n{ctx_code}" if ctx_code else task_prompt}
-                        ]
-                        spec_resp = api.call_nvidia_api(spec_messages, config, model_override=spec_model, include_tools=False)
-                        elapsed = time.time() - t0
-                        spec_usage = spec_resp.get("usage", {})
-                        tracker.add(spec_usage, elapsed)
-                        spec_tokens = spec_usage.get("total_tokens", 0)
-                        spec_content = spec_resp["choices"][0]["message"].get("content", "")
-                        spec_reasoning = spec_resp["choices"][0]["message"].get("reasoning_content", "") or ""
-                        spec_inline_thinking, clean_spec = utils.extract_model_text(spec_content)
-                        spec_all_thinking = "\n\n".join(filter(None, [spec_reasoning, spec_inline_thinking])).strip()
+                        clean_spec, spec_all_thinking, spec_tokens, elapsed = _run_specialist_loop(
+                            spec, task_prompt, ctx_code, config, theme, tracker, max_rounds=3
+                        )
                         
                         # Display specialist thinking panel if enabled
                         if spec_all_thinking and config.get("show_thinking", True):
@@ -881,47 +1242,12 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                         ui.console.print(f"[bold red][SPECIALIST ERROR][/bold red] {e}")
                         tool_output = f"Specialist consultation error: {e}"
 
-                elif func_name == "inspect_image":
-                    img_path = args.get("path", "")
-                    img_prompt = args.get("prompt", "Analyze this image in detail and extract any relevant code, errors, or text.")
-                    ui.console.print(f"[bold cyan][VISION][/bold cyan] Inspecting image: [white]{img_path}[/white]")
-                    tool_output = tools.tool_inspect_image(img_path, img_prompt, config)
-
                 elif func_name == "analyze_video":
                     vid_path = args.get("path", "")
                     vid_query = args.get("query", "Analyze video scenes, extract specs and key elements.")
                     sample_f = args.get("sample_frames", 3)
                     ui.console.print(f"[bold cyan][VIDEO AI][/bold cyan] Analyzing video: [white]{vid_path}[/white] ({sample_f} sample frames)")
                     tool_output = tools.tool_analyze_video(vid_path, vid_query, sample_f, config)
-
-
-                elif func_name == "web_search":
-                    q = args.get("query", "")
-                    max_res = args.get("max_results", 6)
-                    ui.console.print(f"[bold cyan][WEB SEARCH][/bold cyan] Searching: [white]{escape(str(q))}[/white]")
-                    tool_output = tools.tool_web_search(q, max_res)
-                    for found_u in tools._parse_web_search_urls(tool_output):
-                        session_verified_urls.add(found_u.rstrip(".,;:!?"))
-
-                elif func_name == "fetch_url":
-                    target_url = args.get("url", "")
-                    timeout_val = args.get("timeout", 15)
-                    offset_val = args.get("offset", 0)
-                    max_chars_val = args.get("max_chars", 8000)
-                    ui.console.print(f"[bold cyan][FETCH][/bold cyan] Fetching: [white]{target_url}[/white]")
-                    tool_output = tools.tool_fetch_url(target_url, timeout_val, offset=offset_val, max_chars=max_chars_val)
-                    if not str(tool_output).startswith("[fetch_url ERROR]"):
-                        if target_url:
-                            session_verified_urls.add(target_url.strip().rstrip(".,;:!?"))
-                        final_m = re.match(r"^\[Fetched HTTP \d+ \| URL: ([^\]]+)\]", str(tool_output))
-                        if final_m:
-                            session_verified_urls.add(final_m.group(1).strip().rstrip(".,;:!?"))
-                        for dl_u in re.findall(r"->\s*(https?://\S+)", str(tool_output)):
-                            session_verified_urls.add(dl_u.strip().rstrip(".,;:!?"))
-                    else:
-                        http_err_m = re.search(r"HTTP\s+(404|410)\b", str(tool_output))
-                        if http_err_m and target_url:
-                            session_failed_urls[target_url.strip().rstrip(".,;:!?")] = f"HTTP {http_err_m.group(1)}"
 
                 elif func_name == "delete_file":
                     del_path = args.get("path", "")
@@ -935,15 +1261,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                     mv_dst = args.get("destination", "")
                     ui.console.print(f"[bold cyan][MOVE][/bold cyan] [white]{mv_src}[/white] → [white]{mv_dst}[/white]")
                     tool_output = tools.tool_move_file(mv_src, mv_dst, checkpoint_mgr)
-
-                elif func_name == "git_log":
-                    gl_path = args.get("path", ".")
-                    gl_max = args.get("max_entries", 10)
-                    gl_file = args.get("file_path", None)
-                    label = f" (file: {gl_file})" if gl_file else ""
-                    ui.console.print(f"[bold cyan][GIT LOG][/bold cyan] Last {gl_max} commits{label}")
-                    tool_output = tools.tool_git_log(gl_path, gl_max, gl_file)
-
 
                 elif func_name == "http_request":
                     req_url = args.get("url", "")
@@ -981,18 +1298,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
                                 tool_output = syn_err + " (reverted patch)"
                             elif safety._is_code_or_config_file(pf_path):
                                 dirty_code_files.add(rel_pf)
-
-                elif func_name == "list_processes":
-                    lp_port = args.get("port", None)
-                    lp_name = args.get("name_filter", None)
-                    label = f" port {lp_port}" if lp_port else (f" name '{lp_name}'" if lp_name else "")
-                    ui.console.print(f"[bold cyan][PROCS][/bold cyan] Listing processes{label}")
-                    tool_output = tools.tool_list_processes(lp_port, lp_name)
-
-                elif func_name == "read_env_file":
-                    env_path = args.get("path", ".env")
-                    ui.console.print(f"[bold cyan][ENV][/bold cyan] Reading env file: [white]{env_path}[/white]")
-                    tool_output = tools.tool_read_env_file(env_path)
 
                 elif func_name == "ask_user":
                     q_list = args.get("questions")
@@ -1063,10 +1368,6 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
 
                 last_tool_used = func_name
 
-                # Check consecutive passive read throttle (relaxed to allow thorough multi-file audits)
-                if consecutive_passive_reads >= 15 and func_name in ("read_file", "search_files", "list_directory", "find_files"):
-                    tool_output = str(tool_output) + "\n\n[ORCHESTRATOR DIRECTIVE] You have performed 15+ consecutive read/search calls. If you have inspected all relevant files, synthesize only verified facts or run tests via run_command."
-
                 messages.append({
                     "role": "tool",
                     "tool_call_id": call_id,
@@ -1124,7 +1425,9 @@ def main():
 
     # Initialize MCP servers (optional — gracefully degrades if mcp not installed or no servers configured)
     mcp_mgr = None
-    if config.get("mcp_servers") and mcp_client.MCP_AVAILABLE:
+    if config.get("mcp_servers") and not mcp_client.MCP_AVAILABLE:
+        ui.console.print("[dim yellow][MCP] 'mcp_servers' configured, but the 'mcp' package is not installed. Run: pip install mcp[/dim yellow]")
+    elif config.get("mcp_servers") and mcp_client.MCP_AVAILABLE:
         mcp_mgr = mcp_client.MCPManager(config)
         try:
             results = mcp_mgr.connect_all()
@@ -1193,11 +1496,10 @@ def main():
     if args.mcp:
         if not mcp_client.MCP_AVAILABLE:
             ui.console.print("[bold yellow]MCP package not installed.[/bold yellow] Install with: [cyan]pip install mcp[/cyan]")
-        elif not mcp_mgr or not mcp_mgr.has_servers():
+        elif not mcp_mgr or not mcp_mgr.get_status():
             ui.console.print("[dim]No MCP servers connected.[/dim] Configure in [cyan]~/.config/cherie/config.json[/cyan] under [bold]\"mcp_servers\"[/bold]")
         else:
-            from rich.table import Table as _McpTable
-            tbl = _McpTable(title="🔌 MCP Servers", border_style="magenta")
+            tbl = Table(title="🔌 MCP Servers", border_style="magenta")
             tbl.add_column("Server", style="bold")
             tbl.add_column("Status", justify="center")
             tbl.add_column("Tools", justify="right")
@@ -1324,13 +1626,13 @@ def main():
         elif utils.is_direct_shell_cmd(task_str):
             utils.execute_shell_quick(task_str, config=config)
         else:
-            chat_mgr = _memory.ChatSessionManager(workspace=os.getcwd())
+            chat_mgr = _memory.ChatSessionManager(workspace=os.getcwd(), cfg=config)
             history, _, _ = chat_mgr.load_session(os.getcwd(), memory)
             history = run_agent_loop(task_str, config, memory, checkpoint_mgr, tracker, history=history, subagent_mgr=subagent_mgr, mcp_mgr=mcp_mgr)
-            chat_mgr.save_session(history, os.getcwd())
+            chat_mgr.save_session(history, os.getcwd(), cfg=config)
     else:
         # Interactive REPL Mode
-        chat_mgr = _memory.ChatSessionManager(workspace=os.getcwd())
+        chat_mgr = _memory.ChatSessionManager(workspace=os.getcwd(), cfg=config)
         history, prev_ws, user_turns = chat_mgr.load_session(os.getcwd(), memory)
 
         ui.setup_readline()
@@ -1618,11 +1920,10 @@ def main():
                 if user_input.lower() in ("mcp", "/mcp", "mcp servers", "/mcp servers"):
                     if not mcp_client.MCP_AVAILABLE:
                         ui.console.print("[bold yellow]MCP package not installed.[/bold yellow] Install with: [cyan]pip install mcp[/cyan]")
-                    elif not mcp_mgr or not mcp_mgr.has_servers():
+                    elif not mcp_mgr or not mcp_mgr.get_status():
                         ui.console.print("[dim]No MCP servers connected.[/dim] Configure in [cyan]~/.config/cherie/config.json[/cyan] under [bold]\"mcp_servers\"[/bold]")
                     else:
-                        from rich.table import Table as _McpTbl
-                        tbl = _McpTbl(title="🔌 MCP Servers", border_style="magenta")
+                        tbl = Table(title="🔌 MCP Servers", border_style="magenta")
                         tbl.add_column("Server", style="bold")
                         tbl.add_column("Status", justify="center")
                         tbl.add_column("Tools", justify="right")
@@ -1738,7 +2039,7 @@ def main():
 
                 # Autonomous Agent turn
                 history = run_agent_loop(user_input, config, memory, checkpoint_mgr, tracker, history=history, subagent_mgr=subagent_mgr, mcp_mgr=mcp_mgr)
-                chat_mgr.save_session(history, os.getcwd())
+                chat_mgr.save_session(history, os.getcwd(), cfg=config)
                 if not config.get("compact_mode", False) and (not ui._HAS_PROMPT_TOOLKIT or not sys.stdin.isatty()):
                     git_status = utils.get_git_status(memory.workspace)
                     ui.console.print(ui.render_status_bar(config, memory, tracker, git_status, history=history))

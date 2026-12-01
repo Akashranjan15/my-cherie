@@ -59,7 +59,12 @@ Visit https://protonvpn.com/free-vpn/
 Visit https://windscribe.com/
 """
         self.assertTrue(safety.is_plan_document_target("FREE_VPN_PROXY_PLAN.md", bad_plan))
-        res = safety.verify_plan_and_commands(bad_plan, verified_urls=set(), current_year=2026)
+        with mock.patch.object(
+            safety,
+            "verify_urls_live",
+            side_effect=lambda urls, timeout=5: {u: "Connection refused" for u in urls},
+        ):
+            res = safety.verify_plan_and_commands(bad_plan, verified_urls=set(), current_year=2026)
         self.assertFalse(res["ok"])
         err_blob = "\n".join(res["errors"])
         self.assertIn("git.io/wireguard-install", err_blob)
@@ -274,7 +279,8 @@ docker run -d --name admin -p 127.0.0.1:8000:8000 mypanel:latest
         # 1. Reply/summary citing external URL without bash blocks must trigger verification
         unverified_reply = "Install `coolpkg` — see docs at https://pypi.org/project/coolpkg-unverified/ for details."
         self.assertTrue(safety.is_plan_document_target("reply.md", unverified_reply))
-        self.assertFalse(safety.verify_plan_and_commands(unverified_reply, verified_urls=set())["ok"])
+        with mock.patch.object(safety, "verify_urls_live", return_value={"https://pypi.org/project/coolpkg-unverified/": 404}):
+            self.assertFalse(safety.verify_plan_and_commands(unverified_reply, verified_urls=set())["ok"])
 
         local_reply = "Local server is running at http://localhost:8000/health for inspection."
         self.assertFalse(safety.is_plan_document_target("reply.md", local_reply))
@@ -780,6 +786,60 @@ Download from https://github.com/org/vpn/releases/download/v1/bad.deb
         dev_blocks = [c for c in tool_msgs if "[DEV VERIFICATION GATE]" in c]
         self.assertEqual(len(dev_blocks), 2)
         self.assertIn("return 'new'", app_py.read_text(encoding="utf-8"))
+
+    def test_proactive_url_verification_batches_caches_and_exempts_local(self):
+        # 12 external URLs (should batch 10 + 2 with timeout=5) + exempt localhost/127.0.0.1/example.com/0.0.0.0
+        ext_urls = [f"https://docs{i}.vendor.test/page" for i in range(12)]
+        exempt_urls = [
+            "https://localhost:8000/api",
+            "https://127.0.0.1:9000/health",
+            "https://example.com/guide",
+            "https://0.0.0.0:3000/metrics",
+        ]
+        plan = "\n".join(f"- See {u}" for u in ext_urls + exempt_urls)
+        verified = set()
+        failed = {}
+        batches_seen = []
+
+        def fake_live(urls, timeout=4):
+            batches_seen.append((list(urls), timeout))
+            return {
+                u: (404 if "docs11" in u else 200)
+                for u in urls
+            }
+
+        with mock.patch.object(safety, "verify_urls_live", side_effect=fake_live):
+            res1 = safety.verify_plan_and_commands(plan, verified_urls=verified, current_year=2026, failed_urls=failed)
+
+        # Max 10 URLs per batch, timeout=5, and exempt URLs never probed
+        self.assertEqual(len(batches_seen), 2)
+        self.assertEqual(len(batches_seen[0][0]), 10)
+        self.assertEqual(len(batches_seen[1][0]), 2)
+        self.assertEqual(batches_seen[0][1], 5)
+        self.assertEqual(batches_seen[1][1], 5)
+        probed_all = {u for b, _ in batches_seen for u in b}
+        for ex in exempt_urls:
+            self.assertNotIn(ex, probed_all)
+
+        # docs11 returned 404 -> reported as error and cached in failed_urls; others cached in verified_urls
+        self.assertFalse(res1["ok"])
+        self.assertIn("docs11.vendor.test", "\n".join(res1["errors"]))
+        self.assertIn("Replace it with a verified URL or remove it", "\n".join(res1["errors"]))
+        self.assertIn("https://docs11.vendor.test/page", failed)
+        self.assertIn("https://docs0.vendor.test/page", verified)
+
+        # Repeated check uses cached verified_urls / failed_urls and makes 0 live calls
+        with mock.patch.object(safety, "verify_urls_live", side_effect=AssertionError("Should use cache!")) as mock_live2:
+            res2 = safety.verify_plan_and_commands(plan, verified_urls=verified, current_year=2026, failed_urls=failed)
+            mock_live2.assert_not_called()
+        self.assertFalse(res2["ok"])
+
+        # Removing the broken URL leaves only cached verified URLs -> instant pass
+        clean_plan = "\n".join(f"- See {u}" for u in ext_urls[:-1] + exempt_urls)
+        with mock.patch.object(safety, "verify_urls_live", side_effect=AssertionError("Should use cache!")) as mock_live3:
+            res3 = safety.verify_plan_and_commands(clean_plan, verified_urls=verified, current_year=2026, failed_urls=failed)
+            mock_live3.assert_not_called()
+        self.assertTrue(res3["ok"], msg=res3["errors"])
 
 
 if __name__ == "__main__":

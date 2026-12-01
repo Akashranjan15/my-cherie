@@ -176,6 +176,91 @@ class StreamingTests(unittest.TestCase):
         self.assertEqual(len(limiter.timestamps), 3)
         self.assertGreater(limiter.last_call_end, 0.0)
 
+    def test_stream_failover_on_503_and_rate_limiter_counts(self):
+        import json
+        import tempfile
+        import urllib.error
+        sse_ok = _FakeSSEResp(b"".join([
+            b'data: {"choices": [{"delta": {"content": "Fallback ok"}}]}\n',
+            b'data: [DONE]\n',
+        ]))
+        sent_models = []
+
+        def fake_urlopen(req, timeout=120):
+            body = json.loads(req.data.decode("utf-8"))
+            sent_models.append(body["model"])
+            if len(sent_models) == 1:
+                raise urllib.error.HTTPError(
+                    req.full_url, 503, "Service Unavailable", {}, io.BytesIO(b"overloaded")
+                )
+            return sse_ok
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = {
+                "api_key": "nvapi-test",
+                "base_url": "https://integrate.api.nvidia.com/v1",
+                "model": "primary/broken-model",
+            }
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen), \
+                 mock.patch.object(api, "_get_endpoint_cache_files", return_value=(Path(tmpdir) / "c.json", Path(tmpdir) / "h.json")), \
+                 mock.patch.object(api, "record_model_runtime_health") as mock_health, \
+                 mock.patch.object(api.NVIDIA_RATE_LIMITER, "acquire") as mock_acq, \
+                 mock.patch.object(api.NVIDIA_RATE_LIMITER, "record_done") as mock_done:
+                events = list(api.call_nvidia_api_stream([{"role": "user", "content": "hi"}], cfg))
+
+        self.assertEqual(len(sent_models), 2)
+        self.assertEqual(sent_models[0], "primary/broken-model")
+        self.assertNotEqual(sent_models[1], "primary/broken-model")
+        content = "".join(e["text"] for e in events if e["type"] == "content")
+        self.assertEqual(content, "Fallback ok")
+        self.assertEqual(mock_acq.call_count, 2)
+        self.assertEqual(mock_done.call_count, 2)
+        mock_health.assert_any_call(cfg, "primary/broken-model", "DOWN", error="HTTP 503")
+
+    def test_stream_failover_after_429_retries_preserves_rate_limiter_counts(self):
+        import json
+        import tempfile
+        import urllib.error
+        sse_ok = _FakeSSEResp(b"".join([
+            b'data: {"choices": [{"delta": {"content": "Recovered after 429"}}]}\n',
+            b'data: [DONE]\n',
+        ]))
+        sent_models = []
+
+        def fake_urlopen(req, timeout=120):
+            body = json.loads(req.data.decode("utf-8"))
+            sent_models.append(body["model"])
+            if len(sent_models) <= 2:
+                raise urllib.error.HTTPError(
+                    req.full_url, 429, "Too Many Requests", {"Retry-After": "0"}, io.BytesIO(b"rate limit")
+                )
+            return sse_ok
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = {
+                "api_key": "nvapi-test",
+                "base_url": "https://integrate.api.nvidia.com/v1",
+                "model": "primary/throttled-model",
+            }
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen), \
+                 mock.patch("time.sleep"), \
+                 mock.patch.object(api, "_get_endpoint_cache_files", return_value=(Path(tmpdir) / "c.json", Path(tmpdir) / "h.json")), \
+                 mock.patch.object(api, "record_model_runtime_health"), \
+                 mock.patch.object(api.NVIDIA_RATE_LIMITER, "acquire") as mock_acq, \
+                 mock.patch.object(api.NVIDIA_RATE_LIMITER, "record_429") as mock_429, \
+                 mock.patch.object(api.NVIDIA_RATE_LIMITER, "record_done") as mock_done:
+                events = list(api.call_nvidia_api_stream(
+                    [{"role": "user", "content": "hi"}], cfg, max_retries=2
+                ))
+
+        self.assertEqual(sent_models[:2], ["primary/throttled-model", "primary/throttled-model"])
+        self.assertNotEqual(sent_models[2], "primary/throttled-model")
+        content = "".join(e["text"] for e in events if e["type"] == "content")
+        self.assertEqual(content, "Recovered after 429")
+        self.assertEqual(mock_429.call_count, 2)
+        self.assertEqual(mock_acq.call_count, 3)
+        self.assertEqual(mock_done.call_count, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

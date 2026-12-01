@@ -9,11 +9,15 @@ import time
 import uuid
 from pathlib import Path
 
-from rich.markup import escape
-from rich.panel import Panel
-
 from . import config as _config
 from . import ui
+
+try:
+    from rich.markup import escape
+    from rich.panel import Panel
+except ImportError:
+    escape = ui.escape
+    Panel = ui.Panel
 
 def get_git_branch(workspace):
     """Returns current git branch name or empty string."""
@@ -111,6 +115,101 @@ def compact_messages(messages, keep=12):
         })
 
     return compacted
+
+
+class ContextManager:
+    """Unified context-window guard with per-model configurable compaction thresholds."""
+
+    def __init__(
+        self,
+        config=None,
+        model=None,
+        soft_limit=None,
+        hard_limit=None,
+        max_limit=None,
+        max_messages=None,
+        session_read_files=None,
+        call_signature_counts=None,
+    ):
+        limits = _config.get_model_context_limits(config=config, model=model)
+        self.soft_limit = int(soft_limit) if soft_limit is not None else limits["soft_limit"]
+        self.hard_limit = int(hard_limit) if hard_limit is not None else limits["hard_limit"]
+        self.max_limit = int(max_limit) if max_limit is not None else limits["max_limit"]
+        self.max_messages = int(max_messages) if max_messages is not None else limits["max_messages"]
+        self.session_read_files = session_read_files
+        self.call_signature_counts = call_signature_counts
+
+    def prune_old_tool_outputs(
+        self,
+        messages,
+        recent_keep=8,
+        min_chars=1500,
+        session_read_files=None,
+        call_signature_counts=None,
+        marker_suffix="re-inspect",
+    ):
+        """Prune bulky older tool outputs while preserving system and recent messages."""
+        read_files = session_read_files if session_read_files is not None else self.session_read_files
+        sig_counts = call_signature_counts if call_signature_counts is not None else self.call_signature_counts
+        if len(messages) <= 2 + recent_keep:
+            return messages
+
+        result = list(messages)
+        end_idx = len(result) - recent_keep
+        for idx in range(2, end_idx):
+            m = result[idx]
+            c_str = m.get("content", "")
+            if m.get("role") == "tool" and len(c_str) > min_chars and "[Context compacted:" not in c_str:
+                lines = c_str.splitlines()
+                first_l = lines[0] if lines else ""
+                fm = re.match(r"^File:\s+(.+?)\s+\(Lines\s+\d+", first_l)
+                if fm:
+                    pruned_path = fm.group(1).strip().lstrip("./")
+                    if read_files is not None:
+                        read_files.discard(pruned_path)
+                    if sig_counts is not None:
+                        for sig_k in list(sig_counts.keys()):
+                            if sig_k[0] == "read_file" and pruned_path in sig_k[1]:
+                                sig_counts.pop(sig_k, None)
+                result[idx] = {
+                    **m,
+                    "content": "\n".join(lines[:3])
+                    + f"\n... [Context compacted: {len(lines)-3} lines pruned for token efficiency — call read_file to {marker_suffix}] ...",
+                }
+        return result
+
+    def check_and_compact(self, messages, session_read_files=None, call_signature_counts=None):
+        """Evaluate token & message counts and apply soft, hard, or emergency compaction."""
+        if not messages:
+            return messages
+
+        estimate = estimate_token_count(messages)
+
+        # Emergency truncation: max_limit (default 90K)
+        if estimate > self.max_limit:
+            ui.console.print(
+                f"[bold yellow]⚠ Context window approaching limit ({estimate:,} / {self.max_limit:,} est. tokens). "
+                "Compacting older turns...[/bold yellow]"
+            )
+            if len(messages) > 12:
+                messages = compact_messages(messages, keep=12)
+
+        # Aggressive compaction: hard_limit (default 80K)
+        elif estimate > self.hard_limit and len(messages) > 21:
+            messages = compact_messages(messages, keep=20)
+
+        # Soft compaction: soft_limit (default 55K) or message count ceiling
+        estimate_after = estimate_token_count(messages)
+        if estimate_after > self.soft_limit or len(messages) > self.max_messages:
+            messages = self.prune_old_tool_outputs(
+                messages,
+                recent_keep=8,
+                min_chars=1500,
+                session_read_files=session_read_files,
+                call_signature_counts=call_signature_counts,
+            )
+
+        return messages
 
 def sanitize_protocol_messages(messages):
     """
@@ -435,9 +534,34 @@ def handle_commit_command(config):
         ui.console.print(f"[bold red][ERROR] Commit failed: {e}[/bold red]")
         return False
 
+_DIRECT_SHELL_COMMANDS = frozenset({
+    # Existing entries
+    "ls", "pwd", "git", "tree", "cat", "whoami", "df", "free", "date",
+    # Containers
+    "docker", "docker-compose", "podman",
+    # JS / Node / Bun toolchains
+    "npm", "npx", "yarn", "pnpm", "bun",
+    # Python package tools
+    "pip", "pip3", "pipx", "uv",
+    # Rust / Go / Dart / Flutter toolchains
+    "cargo", "rustc", "rustup", "go", "flutter", "dart",
+    # Build tools
+    "make", "cmake", "gradle", "mvn",
+    # Cloud / Infra CLIs
+    "kubectl", "helm", "terraform",
+    # System & inspection utilities
+    "journalctl", "htop", "top", "du", "wc", "head", "tail", "less", "more",
+})
+
+_DIRECT_SHELL_PREFIXES = frozenset({
+    ("systemctl", "status"),
+})
+
+
 def is_direct_shell_cmd(cmd_str):
     tokens = cmd_str.strip().split()
     if not tokens:
         return False
-    first = tokens[0]
-    return first in {"ls", "pwd", "git", "tree", "cat", "whoami", "df", "free", "date"}
+    if len(tokens) >= 2 and (tokens[0], tokens[1]) in _DIRECT_SHELL_PREFIXES:
+        return True
+    return tokens[0] in _DIRECT_SHELL_COMMANDS

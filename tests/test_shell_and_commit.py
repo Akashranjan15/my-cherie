@@ -109,6 +109,36 @@ class ShellAndCommitTests(unittest.TestCase):
         self.assertIn("git commit -m", calls[3])
         self.assertIn("[main abc1234] fix: return stdout from execute_shell_quick", buf.getvalue())
 
+    def test_is_direct_shell_cmd_allowlist_and_safety(self):
+        allowed = [
+            # Existing
+            "ls -la", "pwd", "git status", "tree", "cat README.md", "whoami", "df -h", "free -m", "date",
+            # Containers
+            "docker ps", "docker-compose up", "podman images",
+            # JS/Node
+            "npm test", "npx vitest", "yarn build", "pnpm install", "bun test",
+            # Python
+            "pip list", "pip3 show rich", "pipx list", "uv sync",
+            # Rust / Go / Flutter / Dart
+            "cargo test", "rustc --version", "rustup show", "go test ./...", "flutter doctor", "dart analyze",
+            # Build
+            "make check", "cmake --build build", "gradle test", "mvn package",
+            # Infra
+            "kubectl get pods", "helm list", "terraform plan",
+            # System & utilities
+            "systemctl status sshd", "journalctl -n 20", "htop", "top -bn1", "du -sh .",
+            "wc -l README.md", "head -n 5 README.md", "tail -f app.log", "less notes.txt", "more notes.txt",
+        ]
+        for cmd in allowed:
+            self.assertTrue(utils.is_direct_shell_cmd(cmd), f"Expected allowed: {cmd}")
+
+        disallowed = [
+            "", "   ", "rm -rf /", "mkfs.ext4 /dev/sda", "dd if=/dev/zero of=/dev/sda",
+            "shutdown -h now", "reboot", "systemctl stop nginx", "systemctl restart docker", "systemctl",
+        ]
+        for cmd in disallowed:
+            self.assertFalse(utils.is_direct_shell_cmd(cmd), f"Expected disallowed: {cmd}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,7 @@ servers are configured, Cherie works exactly as before.
 import asyncio
 import json
 import logging
+import os
 import threading
 from typing import Any, Optional
 
@@ -22,6 +23,9 @@ try:
     from mcp.client.stdio import stdio_client
     MCP_AVAILABLE = True
 except ImportError:
+    ClientSession = None
+    StdioServerParameters = None
+    stdio_client = None
     MCP_AVAILABLE = False
 
 
@@ -79,10 +83,15 @@ class MCPServerConnection:
         if not MCP_AVAILABLE:
             return False
         try:
+            effective_env = (
+                {**os.environ, **{str(k): str(v) for k, v in self.env.items()}}
+                if self.env
+                else None
+            )
             server_params = StdioServerParameters(
                 command=self.command,
                 args=self.args,
-                env=self.env,
+                env=effective_env,
             )
             # We need to manage the context managers manually for persistent connections
             from contextlib import AsyncExitStack
@@ -109,7 +118,14 @@ class MCPServerConnection:
             return True
         except Exception as e:
             logger.warning("MCP server '%s' failed to connect: %s", self.name, e)
+            if self._cm_stack:
+                try:
+                    await self._cm_stack.aclose()
+                except Exception:
+                    pass
             self._connected = False
+            self._session = None
+            self._cm_stack = None
             return False
 
     async def disconnect(self):
@@ -227,6 +243,12 @@ class MCPManager:
         self._tool_to_server.clear()
         if self._loop and self._loop.is_running():
             self._loop.call_soon_threadsafe(self._loop.stop)
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=2)
+        if self._loop and not self._loop.is_running() and not self._loop.is_closed():
+            self._loop.close()
+        self._loop = None
+        self._thread = None
 
     def get_all_tool_schemas(self) -> list[dict]:
         """Return merged OpenAI-format tool schemas from all connected servers."""

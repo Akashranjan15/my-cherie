@@ -1,6 +1,7 @@
 """Tool schemas and implementations for Cherie."""
 
 import base64
+import builtins
 import io
 import json
 import os
@@ -8,17 +9,21 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
-
-from rich.markup import escape
 
 try:
     from PIL import Image, ImageGrab
 except ImportError:
     Image = None
 
-from . import safety, ui
+from . import config as _config, safety, ui
+
+try:
+    from rich.markup import escape
+except ImportError:
+    escape = ui.escape
 
 TOOLS_SCHEMA = [
     {
@@ -69,13 +74,14 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "edit_file",
-            "description": "Perform an exact search-and-replace edit on an existing file.",
+            "description": "Perform an exact search-and-replace edit on an existing file. By default (replace_all=false) only the first occurrence of target is replaced; set replace_all=true to replace every occurrence.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "Path of the file to edit"},
                     "target": {"type": "string", "description": "Exact text sequence to be replaced"},
-                    "replacement": {"type": "string", "description": "Replacement text sequence"}
+                    "replacement": {"type": "string", "description": "Replacement text sequence"},
+                    "replace_all": {"type": "boolean", "description": "Replace all occurrences of target (default: false — replaces only the first occurrence)"}
                 },
                 "required": ["path", "target", "replacement"]
             }
@@ -85,12 +91,13 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "search_files",
-            "description": "Search for text or regex pattern across codebase files.",
+            "description": "Search for plain text (default) or a case-insensitive regex pattern (set regex=true) across codebase files.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Text query or pattern to search for"},
-                    "directory": {"type": "string", "description": "Directory to search in (default '.')"}
+                    "query": {"type": "string", "description": "Text query or regex pattern to search for"},
+                    "directory": {"type": "string", "description": "Directory to search in (default '.')"},
+                    "regex": {"type": "boolean", "description": "Treat query as a regex pattern when true; plain substring match when false (default: false)"}
                 },
                 "required": ["query"]
             }
@@ -119,7 +126,8 @@ TOOLS_SCHEMA = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "command": {"type": "string", "description": "The exact shell command line string to run"}
+                    "command": {"type": "string", "description": "The exact shell command line string to run"},
+                    "timeout": {"type": "integer", "description": "Optional timeout in seconds (default: 180, max: 600)"}
                 },
                 "required": ["command"]
             }
@@ -409,7 +417,27 @@ def tool_list_directory(path="."):
     except Exception as e:
         return f"Error listing directory: {e}"
 
-def tool_read_file(path, start_line=1, max_lines=200):
+def _budget_char_limit(remaining_budget_chars, hard_cap=50000):
+    """Compute character output cap from remaining context budget (30% of remaining chars)."""
+    if remaining_budget_chars is None:
+        return None
+    budget_cap = max(0, int(remaining_budget_chars * 0.3))
+    if hard_cap is not None:
+        return min(budget_cap, hard_cap)
+    return budget_cap
+
+
+def _truncate_text_to_cap(text, cap, label="output"):
+    """Truncate text cleanly to fit within character budget cap."""
+    if cap is None or len(text) <= cap:
+        return text
+    marker = f"\n... [truncated {label} to {cap} chars due to remaining context budget]"
+    if cap > len(marker):
+        return text[:cap - len(marker)] + marker
+    return text[:cap] + f"\n... [truncated, {len(text) - cap} chars omitted]"
+
+
+def tool_read_file(path, start_line=1, max_lines=200, remaining_budget_chars=None):
     resolved = safety.resolve_in_workspace(path)
     if resolved.startswith("[ERROR]"):
         return resolved
@@ -425,7 +453,23 @@ def tool_read_file(path, start_line=1, max_lines=200):
         output = [f"File: {path} (Lines {start_idx+1}-{end_idx} of {total})"]
         for idx in range(start_idx, end_idx):
             output.append(f"{idx+1:4d} | {lines[idx].rstrip()}")
-        return "\n".join(output)
+        full_text = "\n".join(output)
+        char_limit = _budget_char_limit(remaining_budget_chars, hard_cap=None)
+        if char_limit is not None and len(full_text) > char_limit:
+            header = output[0]
+            kept = [header]
+            used_len = len(header)
+            shown_count = 0
+            for line_str in output[1:]:
+                addition = 1 + len(line_str)
+                if used_len + addition > char_limit:
+                    break
+                kept.append(line_str)
+                used_len += addition
+                shown_count += 1
+            remaining = max(1, total - (start_idx + shown_count))
+            return "\n".join(kept) + f"\n... [truncated, {remaining} more lines. Use offset to read more.]"
+        return full_text
     except Exception as e:
         return f"Error reading file '{path}': {e}"
 
@@ -451,7 +495,7 @@ def tool_write_file(path, content, checkpoint_mgr=None):
     except Exception as e:
         return f"Error writing file '{path}': {e}"
 
-def tool_edit_file(path, target, replacement, checkpoint_mgr=None):
+def tool_edit_file(path, target, replacement, checkpoint_mgr=None, replace_all=False):
     resolved = safety.resolve_in_workspace(path)
     if resolved.startswith("[ERROR]"):
         return resolved
@@ -463,20 +507,40 @@ def tool_edit_file(path, target, replacement, checkpoint_mgr=None):
     try:
         with open(p, "r", encoding="utf-8") as f:
             content = f.read()
-        if target not in content:
+        if not target or target not in content:
             return f"Error: Target text not found in '{path}'."
+        count = content.count(target)
+        if replace_all:
+            new_content = content.replace(target, replacement)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(new_content)
+            ui.render_diff(content, new_content, path)
+            noun = "occurrence" if count == 1 else "occurrences"
+            return f"Replaced {count} {noun} of target text in '{path}'."
         new_content = content.replace(target, replacement, 1)
         with open(p, "w", encoding="utf-8") as f:
             f.write(new_content)
         ui.render_diff(content, new_content, path)
-        return f"Replaced 1 occurrence of target text in '{path}'."
+        msg = f"Replaced 1 occurrence of target text in '{path}'."
+        if count > 1:
+            msg += (
+                f"\n⚠ Target string found {count} times; only the first occurrence was replaced. "
+                "Use replace_all=true to replace all."
+            )
+        return msg
     except Exception as e:
         return f"Error editing file '{path}': {e}"
 
-def tool_search_files(query, directory="."):
+def tool_search_files(query, directory=".", regex=False):
     resolved = safety.resolve_in_workspace(directory)
     if resolved.startswith("[ERROR]"):
         return resolved
+    compiled = None
+    if regex:
+        try:
+            compiled = re.compile(query, re.IGNORECASE)
+        except re.error as e:
+            return f"[ERROR] Invalid regex pattern '{query}': {e}"
     results = []
     p = Path(resolved)
     ignore = {".git", ".cherie", "node_modules", "__pycache__", ".next", "dist", "build", ".venv", ".gradle"}
@@ -489,7 +553,8 @@ def tool_search_files(query, directory="."):
                 try:
                     with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
                         for lineno, line in enumerate(f, 1):
-                            if query.lower() in line.lower():
+                            matched = bool(compiled.search(line)) if regex else (query.lower() in line.lower())
+                            if matched:
                                 results.append(f"{fpath}:{lineno}: {line.strip()[:120]}")
                                 if len(results) >= max_matches:
                                     results.append(f"... [truncated at {max_matches} matches; narrow query or directory]")
@@ -527,7 +592,150 @@ def tool_find_files(pattern, directory="."):
     except Exception as e:
         return f"Find error: {e}"
 
-def tool_run_command(command):
+def _apply_command_budget_cap(out, err, remaining_budget_chars):
+    """Cap combined command stdout/stderr against remaining context budget."""
+    cap = _budget_char_limit(remaining_budget_chars, hard_cap=50000)
+    if cap is not None and (len(out) + len(err)) > cap:
+        if err and out:
+            err_budget = min(len(err), max(cap // 3, cap - len(out)))
+            out_budget = max(0, cap - err_budget)
+            out = _truncate_text_to_cap(out, out_budget, label="stdout")
+            err = _truncate_text_to_cap(err, err_budget, label="stderr")
+        elif out:
+            out = _truncate_text_to_cap(out, cap, label="stdout")
+        else:
+            err = _truncate_text_to_cap(err, cap, label="stderr")
+    return out, err
+
+
+def _decode_subprocess_output(val):
+    if val is None:
+        return ""
+    if isinstance(val, bytes):
+        return val.decode("utf-8", errors="replace")
+    return str(val)
+
+
+DANGEROUS_COMMAND_PREFIXES = (
+    "rm -rf /",
+    "mkfs",
+    "dd if=",
+    ":(){ :|:& };:",
+    "chmod -R 777 /",
+    "shutdown",
+    "reboot",
+    "init 0",
+    "kill -9 1",
+)
+
+MAX_SESSION_COMMANDS = 50
+_SESSION_COMMAND_COUNT = 0
+_SESSION_COMMAND_LOCK = threading.Lock()
+
+
+def reset_session_command_count():
+    """Reset the per-session executed command counter."""
+    global _SESSION_COMMAND_COUNT
+    with _SESSION_COMMAND_LOCK:
+        _SESSION_COMMAND_COUNT = 0
+
+
+def get_session_command_count():
+    """Return the number of commands executed in the current session."""
+    with _SESSION_COMMAND_LOCK:
+        return _SESSION_COMMAND_COUNT
+
+
+def _match_dangerous_command(command):
+    cmd_stripped = (command or "").lstrip()
+    for prefix in DANGEROUS_COMMAND_PREFIXES:
+        if cmd_stripped.startswith(prefix):
+            return prefix
+    return None
+
+
+def _append_command_log(command, exit_code, blocked_reason=None):
+    """Append a command audit entry to <workspace>/.cherie/command_log.jsonl."""
+    try:
+        log_dir = Path(_config.WORKSPACE_ROOT).resolve() / ".cherie"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_path = log_dir / "command_log.jsonl"
+        entry = {
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "command": command,
+            "exit_code": exit_code,
+        }
+        if blocked_reason:
+            entry["blocked_reason"] = blocked_reason
+        with _SESSION_COMMAND_LOCK:
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry) + "\n")
+    except Exception:
+        pass
+
+
+def tool_run_command(command, timeout=None, config=None, remaining_budget_chars=None):
+    global _SESSION_COMMAND_COUNT
+
+    matched_prefix = _match_dangerous_command(command)
+    if matched_prefix is not None:
+        err_msg = (
+            f"[BLOCKED] Dangerous command refused: command starts with blocklisted prefix "
+            f"'{matched_prefix}'."
+        )
+        _append_command_log(command, -1, blocked_reason=err_msg)
+        return -1, "", err_msg, 0.0
+
+    unlimited = (
+        bool(config.get("unlimited_commands", _config.DEFAULT_CONFIG.get("unlimited_commands", False)))
+        if isinstance(config, dict)
+        else bool(_config.DEFAULT_CONFIG.get("unlimited_commands", False))
+    )
+
+    with _SESSION_COMMAND_LOCK:
+        current_count = _SESSION_COMMAND_COUNT
+
+    if not unlimited and current_count >= MAX_SESSION_COMMANDS:
+        is_interactive = bool(getattr(sys.stdin, "isatty", lambda: False)()) or (
+            getattr(builtins.input, "__module__", "builtins") != "builtins"
+        )
+        if not is_interactive:
+            deny_msg = (
+                f"[RATE LIMIT] Per-session command limit ({MAX_SESSION_COMMANDS}) reached "
+                "(set config['unlimited_commands'] = true to bypass)."
+            )
+            _append_command_log(command, -1, blocked_reason=deny_msg)
+            return -1, "", deny_msg, 0.0
+        ui.console.print(
+            f"[bold yellow]⚠ Session command limit reached ({current_count} commands). "
+            f"Execute '{escape(str(command))}'? (y/N): [/bold yellow]",
+            end="",
+        )
+        try:
+            ans = input("").strip().lower()
+        except (EOFError, KeyboardInterrupt, OSError):
+            ans = "n"
+        if ans not in ("y", "yes"):
+            deny_msg = (
+                f"[USER_DECLINED] Command execution declined after {MAX_SESSION_COMMANDS}-command session threshold."
+            )
+            _append_command_log(command, -1, blocked_reason=deny_msg)
+            return -1, "", deny_msg, 0.0
+
+    with _SESSION_COMMAND_LOCK:
+        _SESSION_COMMAND_COUNT += 1
+
+    config_timeout = (
+        config.get("default_command_timeout", _config.DEFAULT_CONFIG["default_command_timeout"])
+        if isinstance(config, dict)
+        else _config.DEFAULT_CONFIG.get("default_command_timeout", 180)
+    )
+    raw_timeout = timeout if timeout else config_timeout
+    try:
+        effective_timeout = min(max(0.05, float(raw_timeout or 180)), 600.0)
+    except (TypeError, ValueError):
+        effective_timeout = 180.0
+
     try:
         t0 = time.time()
         res = subprocess.run(
@@ -536,16 +744,26 @@ def tool_run_command(command):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=180
+            timeout=effective_timeout
         )
         elapsed = time.time() - t0
         out = res.stdout.strip()
         err = res.stderr.strip()
         ret = res.returncode
+        out, err = _apply_command_budget_cap(out, err, remaining_budget_chars)
+        _append_command_log(command, ret)
         return ret, out, err, elapsed
-    except subprocess.TimeoutExpired:
-        return -1, "", "Command timed out after 180 seconds.", 180.0
+    except subprocess.TimeoutExpired as e:
+        out = _decode_subprocess_output(getattr(e, "stdout", None)).strip()
+        err = _decode_subprocess_output(getattr(e, "stderr", None)).strip()
+        out, err = _apply_command_budget_cap(out, err, remaining_budget_chars)
+        timeout_label = int(effective_timeout) if effective_timeout.is_integer() else effective_timeout
+        timeout_msg = f"⏱ Command timed out after {timeout_label}s. Partial output above."
+        err = f"{err}\n{timeout_msg}" if err else timeout_msg
+        _append_command_log(command, -1, blocked_reason=f"timeout ({timeout_label}s)")
+        return -1, out, err, float(effective_timeout)
     except Exception as e:
+        _append_command_log(command, -1, blocked_reason=str(e))
         return -1, "", f"Execution error: {e}", 0.0
 
 def _parse_web_search_urls(tool_output):
@@ -556,9 +774,10 @@ def _parse_web_search_urls(tool_output):
 _SEARCH_STOPWORDS = {
     "i", "me", "my", "own", "we", "our", "you", "your", "a", "an", "the", "is", "are", "was",
     "were", "be", "to", "of", "in", "on", "for", "with", "and", "or", "so", "that", "this",
-    "need", "want", "please", "how", "what", "which", "best", "good", "create", "make", "plan",
-    "guide", "options", "option", "comparison", "compare", "purpose", "details", "help",
-    "2024", "2025",
+    "need", "want", "please", "how", "what", "which", "can", "could", "would", "should",
+    "using", "about", "really", "actually", "basically", "currently", "best", "good",
+    "create", "make", "plan", "guide", "options", "option", "comparison", "compare",
+    "purpose", "details", "help", "2024", "2025",
 }
 
 
@@ -617,7 +836,7 @@ def tool_ask_user(questions=None, question=None, default_if_non_interactive=None
     return "\n".join(out_lines)
 
 
-def tool_web_search(query, max_results=6, timeout=12):
+def tool_web_search(query, max_results=6, timeout=12, remaining_budget_chars=None):
     """
     Search the live web cleanly with zero paid keys required:
       1. Optional Tavily API if TAVILY_API_KEY is configured
@@ -778,7 +997,11 @@ def tool_web_search(query, max_results=6, timeout=12):
             lines.append(f"   Snippet: {s}")
         if idx_out >= limit:
             break
-    return "\n".join(lines)
+    result_text = "\n".join(lines)
+    cap = _budget_char_limit(remaining_budget_chars, hard_cap=50000)
+    if cap is not None and len(result_text) > cap:
+        return _truncate_text_to_cap(result_text, cap, label="search results")
+    return result_text
 
 
 def _format_github_releases_compact(raw_json_text):
@@ -818,7 +1041,7 @@ def _format_github_releases_compact(raw_json_text):
     return "\n".join(out_lines).strip() or None
 
 
-def tool_fetch_url(url, timeout=15, offset=0, max_chars=8000):
+def tool_fetch_url(url, timeout=15, offset=0, max_chars=8000, remaining_budget_chars=None):
     """Fetch the text content of a URL (docs, raw GitHub, Releases APIs) with paging support."""
     import urllib.request, urllib.error
     try:
@@ -847,13 +1070,23 @@ def tool_fetch_url(url, timeout=15, offset=0, max_chars=8000):
 
             off = max(0, int(offset or 0))
             lim = max(500, min(int(max_chars or 8000), 16000))
+            budget_cap = _budget_char_limit(remaining_budget_chars, hard_cap=50000)
+            capped_by_budget = budget_cap is not None and budget_cap < lim
+            if budget_cap is not None:
+                lim = min(lim, budget_cap)
             total_len = len(text)
             if off > 0 or total_len > lim:
                 chunk = text[off:off + lim]
                 end_pos = off + len(chunk)
                 footer = ""
                 if end_pos < total_len:
-                    footer = f"\n\n[... showing chars {off}-{end_pos} of {total_len}; call fetch_url(url, offset={end_pos}, max_chars={lim}) for more ...]"
+                    if capped_by_budget:
+                        footer = (
+                            f"\n\n[... truncated to {lim} chars due to remaining context budget; "
+                            f"showing chars {off}-{end_pos} of {total_len}; call fetch_url(url, offset={end_pos}, max_chars={lim}) for more ...]"
+                        )
+                    else:
+                        footer = f"\n\n[... showing chars {off}-{end_pos} of {total_len}; call fetch_url(url, offset={end_pos}, max_chars={lim}) for more ...]"
                 text = chunk + footer
             return f"[Fetched HTTP {status_code} | URL: {final_url}]\n\n{text}"
     except urllib.error.HTTPError as e:

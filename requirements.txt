@@ -3,3 +3,4 @@ prompt_toolkit>=3.0.0
 ddgs>=9.0.0
 pillow>=9.0.0
 mcp>=1.0.0
+pyreadline3>=3.4.0; sys_platform == 'win32'
