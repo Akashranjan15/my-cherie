@@ -159,11 +159,33 @@ def build_system_prompt(memory):
     return prompt
 
 
-def _build_mcp_prompt_block(mcp_mgr):
-    """Build system prompt injection for MCP tools, if any are connected."""
-    if mcp_mgr is None or not mcp_mgr.has_servers():
-        return ""
-    return mcp_mgr.get_system_prompt_block()
+def _build_mcp_prompt_block(mcp_mgr, config=None):
+    """Build system prompt injection describing MCP status and any connected tools."""
+    if mcp_mgr is not None and mcp_mgr.has_servers():
+        return mcp_mgr.get_system_prompt_block()
+
+    has_configured = bool((config or {}).get("mcp_servers"))
+    if not mcp_client.MCP_AVAILABLE:
+        status = (
+            "The optional 'mcp' Python package is not installed yet (`pip install \"mcp>=1.0.0\"`)."
+            if not has_configured else
+            "Servers are configured in config.json, but the 'mcp' Python package is not installed (`pip install \"mcp>=1.0.0\"`)."
+        )
+    elif not has_configured:
+        status = "No external MCP servers are configured under `mcp_servers` in `~/.config/cherie/config.json` yet."
+    else:
+        status = "Configured MCP servers failed to connect on startup; check `/mcp` or `cherie --mcp`."
+
+    return (
+        "\n\n[MCP CLIENT SUPPORT — NO SERVERS CURRENTLY CONNECTED]\n"
+        "You DO have a built-in stdio MCP (Model Context Protocol) client (`cherie_core/mcp_client.py`). "
+        "Do NOT claim you lack MCP support.\n"
+        f"Current status: {status}\n"
+        "To use external MCP servers (e.g. REA, filesystem, database): install `mcp>=1.0.0` if missing, "
+        "add them under `\"mcp_servers\"` in `~/.config/cherie/config.json` "
+        "(`{\"<name>\": {\"command\": \"...\", \"args\": [...], \"env\": {}}}`), restart Cherie, "
+        "and verify with `/mcp` or `cherie --mcp`."
+    )
 
 
 PARALLEL_SAFE_TOOLS = frozenset({
@@ -578,8 +600,8 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
         subagent_mgr = subagent.SubagentManager()
     system_prompt = build_system_prompt(memory)
 
-    # Inject MCP server descriptions into system prompt
-    mcp_prompt = _build_mcp_prompt_block(mcp_mgr)
+    # Inject MCP server descriptions / status into system prompt
+    mcp_prompt = _build_mcp_prompt_block(mcp_mgr, config=config)
     if mcp_prompt:
         system_prompt += mcp_prompt
 

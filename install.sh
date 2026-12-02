@@ -7,24 +7,33 @@ echo "=========================================================="
 
 # 1. Verify Python 3
 if ! command -v python3 >/dev/null 2>&1; then
-    echo "[ERROR] python3 is not installed. Please install Python 3.8+ first."
+    echo "[ERROR] python3 is not installed. Please install Python 3.10+ first."
     exit 1
 fi
 
-echo "[1/4] Installing Python dependencies (rich, pillow)..."
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REQ_FILE="$SCRIPT_DIR/requirements.txt"
+
+echo "[1/4] Installing Python dependencies (rich, prompt_toolkit, ddgs, pillow, mcp)..."
+PIP_FLAGS=()
+if [ -z "${VIRTUAL_ENV:-}" ]; then
+    if python3 -c "import sysconfig, pathlib; raise SystemExit(0 if (pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED').exists() else 1)" 2>/dev/null; then
+        PIP_FLAGS+=(--user --break-system-packages)
+    fi
+fi
+
 if command -v pip3 >/dev/null 2>&1; then
-    pip3 install -q -r "$(dirname "$0")/requirements.txt" || pip3 install --break-system-packages -q -r "$(dirname "$0")/requirements.txt"
+    pip3 install "${PIP_FLAGS[@]}" -r "$REQ_FILE"
 elif command -v pip >/dev/null 2>&1; then
-    pip install -q -r "$(dirname "$0")/requirements.txt" || pip install --break-system-packages -q -r "$(dirname "$0")/requirements.txt"
+    pip install "${PIP_FLAGS[@]}" -r "$REQ_FILE"
 else
-    python3 -m pip install -q -r "$(dirname "$0")/requirements.txt" || python3 -m pip install --break-system-packages -q -r "$(dirname "$0")/requirements.txt"
+    python3 -m pip install "${PIP_FLAGS[@]}" -r "$REQ_FILE"
 fi
 
 # 2. Install executable into ~/.local/bin
 echo "[2/4] Installing executable into ~/.local/bin..."
 INSTALL_DIR="$HOME/.local/bin"
 mkdir -p "$INSTALL_DIR"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ln -sf "$SCRIPT_DIR/cherie" "$INSTALL_DIR/cherie"
 chmod +x "$SCRIPT_DIR/cherie"
 

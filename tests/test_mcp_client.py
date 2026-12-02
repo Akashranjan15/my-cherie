@@ -273,6 +273,25 @@ class TestMCPStdioLifecycleAndAgentLoopDispatch(unittest.TestCase):
         self.assertEqual(msgs[-1]["content"], "Binary check complete.")
         self.assertEqual(mock_api.call_count, 2)
 
+    def test_build_mcp_prompt_block_reports_mcp_capability_when_disconnected(self):
+        from cherie_core import agent_loop, mcp_client
+
+        with patch.object(mcp_client, "MCP_AVAILABLE", False):
+            blk = agent_loop._build_mcp_prompt_block(None, config={"mcp_servers": {}})
+        self.assertIn("built-in stdio MCP", blk)
+        self.assertIn("not installed", blk)
+
+        with patch.object(mcp_client, "MCP_AVAILABLE", True):
+            blk_unconf = agent_loop._build_mcp_prompt_block(None, config={"mcp_servers": {}})
+            blk_failed = agent_loop._build_mcp_prompt_block(None, config={"mcp_servers": {"rea": {"command": "npx"}}})
+        self.assertIn("No external MCP servers are configured", blk_unconf)
+        self.assertIn("failed to connect", blk_failed)
+
+        fake_connected = MagicMock()
+        fake_connected.has_servers.return_value = True
+        fake_connected.get_system_prompt_block.return_value = "\n\n[MCP SERVERS CONNECTED]\n- rea: ping (1 tools)"
+        self.assertIn("[MCP SERVERS CONNECTED]", agent_loop._build_mcp_prompt_block(fake_connected, config={}))
+
 
 if __name__ == "__main__":
     unittest.main()
