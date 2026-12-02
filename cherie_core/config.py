@@ -15,6 +15,7 @@ except ImportError:
 
 # Global workspace root - defaults to current working directory
 WORKSPACE_ROOT = os.getcwd()
+ALLOW_OUTSIDE_WORKSPACE = False
 
 VERSION = "2.1.0"
 
@@ -181,10 +182,12 @@ def load_config(profile=None):
     if os.getenv("NVIDIA_API_KEY"):
         cfg["api_key"] = os.getenv("NVIDIA_API_KEY")
 
+    globals()["ALLOW_OUTSIDE_WORKSPACE"] = bool(cfg.get("allow_outside_workspace", False))
     return cfg
 
 def save_config(cfg, profile=None):
     """Saves configuration, optionally to a specific profile."""
+    globals()["ALLOW_OUTSIDE_WORKSPACE"] = bool(cfg.get("allow_outside_workspace", False))
     if profile is None or profile == "default":
         path = CONFIG_PATH
     else:

@@ -1117,9 +1117,11 @@ SETTINGS_OPTIONS = [
     ("M", "compact_mode",            "Toggle Compact Mode",       "Minimal output, hide banner panels"),
     ("C", "confirm_commands",        "Confirm Shell Commands",     "Ask before running shell commands"),
     ("O", "allow_outside_workspace", "Allow Outside Workspace",   "Allow file ops outside workspace"),
+    ("U", "unlimited_commands",      "Unlimited Commands",        "Skip 50-command session pause"),
     ("N", "user_name",               "Set Your Name",              "Change display name in banner"),
     ("0", "exit",                    "Return to Prompt",           "Close settings menu"),
 ]
+_BOOL_SETTING_KEYS = ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace", "unlimited_commands")
 
 @contextlib.contextmanager
 def _cbreak_terminal(fd=None):
@@ -1240,6 +1242,8 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                 return f"[{ 'ON' if config.get('confirm_commands', True) else 'OFF' }]"
             elif k == "allow_outside_workspace":
                 return f"[{ 'ON' if config.get('allow_outside_workspace', False) else 'OFF' }]"
+            elif k == "unlimited_commands":
+                return f"[{ 'ON' if config.get('unlimited_commands', False) else 'OFF' }]"
             elif k == "user_name":
                 return f"[{config.get('user_name') or 'Developer'}]"
             return ""
@@ -1378,7 +1382,7 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                             _cycle_theme_live()
                             main_selected_idx = 1
                             draw_main(main_selected_idx)
-                        elif chosen_key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
+                        elif chosen_key in _BOOL_SETTING_KEYS:
                             if chosen_key == "confirm_commands":
                                 config[chosen_key] = not config.get(chosen_key, True)
                             else:
@@ -1409,7 +1413,7 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                             rendered_lines = 0
                             break
 
-                elif ch1 in "0123456789" or ch1.upper() in "TSMCON":
+                elif ch1 in "0123456789" or ch1.upper() in "TSMCOUN":
                     if view == "main":
                         # Handle both numeric and letter shortcuts
                         target_key = None
@@ -1442,7 +1446,7 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
                                         main_selected_idx = idx_opt
                                         break
                                 draw_main(main_selected_idx)
-                            elif key in ("stream", "compact_mode", "confirm_commands", "allow_outside_workspace"):
+                            elif key in _BOOL_SETTING_KEYS:
                                 if key == "confirm_commands":
                                     config[key] = not config.get(key, True)
                                 else:
@@ -1529,6 +1533,11 @@ def interactive_settings_picker(config, memory, checkpoint_mgr, tracker, subagen
         _config.save_config(config)
         status = "ON" if config["allow_outside_workspace"] else "OFF"
         console.print(f"[bold green][OK] Outside Workspace Access: {status}[/bold green]")
+    elif action_to_run == "unlimited_commands":
+        config["unlimited_commands"] = not config.get("unlimited_commands", False)
+        _config.save_config(config)
+        status = "ON" if config["unlimited_commands"] else "OFF"
+        console.print(f"[bold green][OK] Unlimited Commands: {status}[/bold green]")
     elif action_to_run == "theme":
         themes_list = list(THEMES.keys())
         current = config.get("theme", "default")

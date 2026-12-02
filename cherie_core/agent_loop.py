@@ -102,11 +102,25 @@ Core Principles:
    - DECIDE & ACT: Choose the single most direct action that verifies the facts or completes the user's objective cleanly.
 """
 
-def build_system_prompt(memory):
+def build_system_prompt(memory, config=None):
     ws_path = str(memory.workspace)
     ws_name = memory.workspace.name
     now_local = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     cur_year = time.strftime("%Y")
+    allow_outside = (
+        bool(config.get("allow_outside_workspace", _config.ALLOW_OUTSIDE_WORKSPACE))
+        if isinstance(config, dict)
+        else bool(_config.ALLOW_OUTSIDE_WORKSPACE)
+    )
+    outside_policy = (
+        "- OUTSIDE WORKSPACE ACCESS: ENABLED (`allow_outside_workspace = true`). "
+        "You MAY read, write, edit, and list files outside the workspace when explicitly requested by full or `~/` path "
+        "(e.g. `~/.config/cherie/config.json`). Relative paths still resolve relative to the workspace."
+        if allow_outside else
+        "- OUTSIDE WORKSPACE ACCESS: DISABLED (`allow_outside_workspace = false`). "
+        "File tools are confined to the workspace; do NOT inspect or write paths outside it unless the user enables "
+        "`Allow Outside Workspace` in `/settings`."
+    )
     date_anchor = (
         f"\n\n[CURRENT SYSTEM DATE & TIME]\n"
         f"Current date/time: {now_local} (Current Year: {cur_year}).\n"
@@ -115,11 +129,11 @@ def build_system_prompt(memory):
     )
     ws_anchor = (
         f"\n\n[ACTIVE WORKSPACE ROOT: {ws_path}]\n"
-        f"You are operating strictly inside the workspace '{ws_name}' ({ws_path}).\n"
+        f"You are operating inside the workspace '{ws_name}' ({ws_path}).\n"
         f"- When the user asks to analyze, search, edit, or test 'this project' or 'the project directory', "
         f"your target is ALWAYS this active workspace: {ws_path}.\n"
-        f"- All relative file paths must resolve relative to {ws_path}.\n"
-        f"- NEVER inspect or execute commands in unrelated directories unless explicitly commanded by full path."
+        f"- All relative file paths resolve relative to {ws_path}.\n"
+        f"{outside_policy}"
     )
     prompt = BASE_SYSTEM_PROMPT + date_anchor + ws_anchor
 
@@ -596,9 +610,21 @@ def _execute_readonly_tool(func_name, args, config, theme, remaining_budget_char
 
 
 def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations=None, history=None, subagent_mgr=None, mcp_mgr=None):
+    prev_allow_outside = getattr(_config, "ALLOW_OUTSIDE_WORKSPACE", False)
+    _config.ALLOW_OUTSIDE_WORKSPACE = bool((config or {}).get("allow_outside_workspace", prev_allow_outside))
+    try:
+        return _run_agent_loop_inner(
+            task, config, memory, checkpoint_mgr, tracker,
+            max_iterations=max_iterations, history=history, subagent_mgr=subagent_mgr, mcp_mgr=mcp_mgr,
+        )
+    finally:
+        _config.ALLOW_OUTSIDE_WORKSPACE = prev_allow_outside
+
+
+def _run_agent_loop_inner(task, config, memory, checkpoint_mgr, tracker, max_iterations=None, history=None, subagent_mgr=None, mcp_mgr=None):
     if subagent_mgr is None:
         subagent_mgr = subagent.SubagentManager()
-    system_prompt = build_system_prompt(memory)
+    system_prompt = build_system_prompt(memory, config=config)
 
     # Inject MCP server descriptions / status into system prompt
     mcp_prompt = _build_mcp_prompt_block(mcp_mgr, config=config)
@@ -635,7 +661,10 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
         else:
             messages = list(history)
         if messages and messages[0]["role"] == "system":
+            pinned_goal = _memory._extract_active_goal(messages)
             messages[0]["content"] = system_prompt
+            if pinned_goal and _memory._PINNED_TASK_MARKER not in system_prompt:
+                messages[0]["content"] += f"\n\n{_memory._PINNED_TASK_MARKER}\n{pinned_goal}"
         # Inject high-directive active prompt
         messages.append({
             "role": "user",
@@ -655,14 +684,21 @@ def run_agent_loop(task, config, memory, checkpoint_mgr, tracker, max_iterations
             padding=(0, 2)
         ))
     elif history is None:
+        pinned_goal = _memory._extract_active_goal([{"role": "user", "content": task}])
+        init_system = system_prompt
+        if pinned_goal and _memory._PINNED_TASK_MARKER not in init_system:
+            init_system += f"\n\n{_memory._PINNED_TASK_MARKER}\n{pinned_goal}"
         messages = [
-            {"role": "system", "content": system_prompt},
+            {"role": "system", "content": init_system},
             {"role": "user", "content": task}
         ]
     else:
         messages = history
         if messages and messages[0]["role"] == "system":
+            pinned_goal = _memory._extract_active_goal(messages + [{"role": "user", "content": task}])
             messages[0]["content"] = system_prompt
+            if pinned_goal and _memory._PINNED_TASK_MARKER not in system_prompt:
+                messages[0]["content"] += f"\n\n{_memory._PINNED_TASK_MARKER}\n{pinned_goal}"
         # If running on third-party proxy, compact long history so gateway buffer does not choke
         if "integrate.api.nvidia.com" not in config.get("base_url", "") and len(messages) > 14:
             messages = utils.compact_messages(messages, keep=10)
@@ -1891,7 +1927,7 @@ def main():
 
                 if user_input.lower() in ("/new chat", "new chat", "/new", "new", "/reset", "reset", "newchat", "/newchat"):
                     chat_mgr.clear_session()
-                    history = [{"role": "system", "content": build_system_prompt(memory)}]
+                    history = [{"role": "system", "content": build_system_prompt(memory, config=config)}]
                     tracker.last_context_tokens = 0
                     user_turns = 0
                     ui.console.print(f"[bold green][OK] Started new chat. Workspace conversation for '{memory.workspace.name}' cleared.[/bold green]")

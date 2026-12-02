@@ -112,6 +112,61 @@ class RunCommandSandboxTests(unittest.TestCase):
         self.assertEqual(lines[-1]["command"], "false")
         self.assertEqual(lines[-1]["exit_code"], 2)
 
+    def test_confirmation_prompt_pauses_active_console_status_spinner(self):
+        ok_proc = mock.MagicMock(returncode=0, stdout="ok", stderr="")
+        buf = io.StringIO()
+        test_console = ui.Console(file=buf, force_terminal=True, width=120)
+
+        with mock.patch.object(ui, "console", test_console), \
+             mock.patch("subprocess.run", return_value=ok_proc):
+            for i in range(50):
+                tools.tool_run_command(f"echo {i}")
+
+            live_states_during_input = []
+
+            def _fake_input(_prompt=""):
+                live_obj = getattr(test_console, "_live", None)
+                live_states_during_input.append(bool(live_obj and live_obj.is_started))
+                return "y"
+
+            with test_console.status("  [dim]↳ Executing...[/dim]", spinner="dots"), \
+                 mock.patch.object(tools.sys.stdin, "isatty", return_value=True), \
+                 mock.patch("builtins.input", side_effect=_fake_input):
+                ret, out, _, _ = tools.tool_run_command("echo 51")
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(out, "ok")
+        self.assertEqual(live_states_during_input, [False])
+        self.assertIn("Session command limit reached (50 commands)", buf.getvalue())
+
+    def test_always_option_disables_pause_for_rest_of_session(self):
+        ok_proc = mock.MagicMock(returncode=0, stdout="ok", stderr="")
+        buf = io.StringIO()
+        test_console = ui.Console(file=buf, force_terminal=False, width=120)
+
+        with mock.patch.object(ui, "console", test_console), \
+             mock.patch("subprocess.run", return_value=ok_proc):
+            for i in range(50):
+                tools.tool_run_command(f"echo {i}")
+
+            with mock.patch.object(tools.sys.stdin, "isatty", return_value=True), \
+                 mock.patch("builtins.input", return_value="a") as mock_in:
+                ret51, out51, _, _ = tools.tool_run_command("echo 51")
+            mock_in.assert_called_once()
+            self.assertEqual(ret51, 0)
+            self.assertEqual(out51, "ok")
+
+            # Subsequent commands in the same session no longer pause for confirmation
+            with mock.patch.object(tools.sys.stdin, "isatty", return_value=True), \
+                 mock.patch("builtins.input") as mock_in_next:
+                ret52, out52, _, _ = tools.tool_run_command("echo 52")
+                ret53, out53, _, _ = tools.tool_run_command("echo 53")
+            mock_in_next.assert_not_called()
+            self.assertEqual(ret52, 0)
+            self.assertEqual(out52, "ok")
+            self.assertEqual(ret53, 0)
+            self.assertEqual(out53, "ok")
+
 
 if __name__ == "__main__":
     unittest.main()

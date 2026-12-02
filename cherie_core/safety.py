@@ -338,14 +338,16 @@ def _validate_file_syntax(path, content):
     return None
 
 def resolve_in_workspace(path_str):
-    """Resolves a path string to ensure it is within the workspace root."""
+    """Resolves a path string to ensure it is within the workspace root (unless allow_outside_workspace is enabled)."""
     try:
+        expanded = os.path.expanduser(str(path_str))
         # Use os.path.abspath and Path.is_relative_to to prevent sibling-prefix escapes
-        abs_path = Path(os.path.abspath(path_str))
+        abs_path = Path(os.path.abspath(expanded))
         abs_root = Path(os.path.abspath(config.WORKSPACE_ROOT))
         if abs_path.is_relative_to(abs_root):
-            return path_str
-        else:
-            return f"[ERROR] Path '{path_str}' is outside the allowed workspace: {config.WORKSPACE_ROOT}"
+            return expanded
+        if getattr(config, "ALLOW_OUTSIDE_WORKSPACE", False):
+            return str(abs_path)
+        return f"[ERROR] Path '{path_str}' is outside the allowed workspace: {config.WORKSPACE_ROOT}"
     except Exception:
         return f"[ERROR] Could not resolve path '{path_str}' due to OS error."

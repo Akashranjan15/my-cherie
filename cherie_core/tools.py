@@ -2,6 +2,7 @@
 
 import base64
 import builtins
+import contextlib
 import io
 import json
 import os
@@ -630,14 +631,16 @@ DANGEROUS_COMMAND_PREFIXES = (
 
 MAX_SESSION_COMMANDS = 50
 _SESSION_COMMAND_COUNT = 0
+_SESSION_UNLIMITED_APPROVED = False
 _SESSION_COMMAND_LOCK = threading.Lock()
 
 
 def reset_session_command_count():
     """Reset the per-session executed command counter."""
-    global _SESSION_COMMAND_COUNT
+    global _SESSION_COMMAND_COUNT, _SESSION_UNLIMITED_APPROVED
     with _SESSION_COMMAND_LOCK:
         _SESSION_COMMAND_COUNT = 0
+        _SESSION_UNLIMITED_APPROVED = False
 
 
 def get_session_command_count():
@@ -674,8 +677,28 @@ def _append_command_log(command, exit_code, blocked_reason=None):
         pass
 
 
+@contextlib.contextmanager
+def _paused_live_status():
+    """Temporarily stop any active Rich Live/Status spinner so interactive prompts stay visible."""
+    live = getattr(ui.console, "_live", None)
+    was_started = bool(live and getattr(live, "is_started", False))
+    if was_started:
+        try:
+            live.stop()
+        except Exception:
+            was_started = False
+    try:
+        yield
+    finally:
+        if was_started:
+            try:
+                live.start()
+            except Exception:
+                pass
+
+
 def tool_run_command(command, timeout=None, config=None, remaining_budget_chars=None):
-    global _SESSION_COMMAND_COUNT
+    global _SESSION_COMMAND_COUNT, _SESSION_UNLIMITED_APPROVED
 
     matched_prefix = _match_dangerous_command(command)
     if matched_prefix is not None:
@@ -686,7 +709,7 @@ def tool_run_command(command, timeout=None, config=None, remaining_budget_chars=
         _append_command_log(command, -1, blocked_reason=err_msg)
         return -1, "", err_msg, 0.0
 
-    unlimited = (
+    cfg_unlimited = (
         bool(config.get("unlimited_commands", _config.DEFAULT_CONFIG.get("unlimited_commands", False)))
         if isinstance(config, dict)
         else bool(_config.DEFAULT_CONFIG.get("unlimited_commands", False))
@@ -694,6 +717,7 @@ def tool_run_command(command, timeout=None, config=None, remaining_budget_chars=
 
     with _SESSION_COMMAND_LOCK:
         current_count = _SESSION_COMMAND_COUNT
+        unlimited = cfg_unlimited or _SESSION_UNLIMITED_APPROVED
 
     if not unlimited and current_count >= MAX_SESSION_COMMANDS:
         is_interactive = bool(getattr(sys.stdin, "isatty", lambda: False)()) or (
@@ -706,16 +730,24 @@ def tool_run_command(command, timeout=None, config=None, remaining_budget_chars=
             )
             _append_command_log(command, -1, blocked_reason=deny_msg)
             return -1, "", deny_msg, 0.0
-        ui.console.print(
-            f"[bold yellow]⚠ Session command limit reached ({current_count} commands). "
-            f"Execute '{escape(str(command))}'? (y/N): [/bold yellow]",
-            end="",
-        )
-        try:
-            ans = input("").strip().lower()
-        except (EOFError, KeyboardInterrupt, OSError):
-            ans = "n"
-        if ans not in ("y", "yes"):
+        with _paused_live_status():
+            ui.console.print(
+                f"[bold yellow]⚠ Session command limit reached ({current_count} commands). "
+                f"Execute '{escape(str(command))}'? (y/N/a=always): [/bold yellow]",
+                end="",
+            )
+            try:
+                (getattr(ui.console, "file", None) or sys.stdout).flush()
+            except Exception:
+                pass
+            try:
+                ans = input("").strip().lower()
+            except (EOFError, KeyboardInterrupt, OSError):
+                ans = "n"
+        if ans in ("a", "all", "always"):
+            with _SESSION_COMMAND_LOCK:
+                _SESSION_UNLIMITED_APPROVED = True
+        elif ans not in ("y", "yes"):
             deny_msg = (
                 f"[USER_DECLINED] Command execution declined after {MAX_SESSION_COMMANDS}-command session threshold."
             )
@@ -820,15 +852,16 @@ def tool_ask_user(questions=None, question=None, default_if_non_interactive=None
         return f"[ask_user NON-INTERACTIVE] Proceed with explicit safe defaults and state assumptions clearly.{note}"
 
     theme = ui.get_theme(config)
-    ui.console.print(f"\n[bold {theme['accent']}]? Clarifying Question{'s' if len(q_list) > 1 else ''}[/] [dim](press Enter to skip/use default)[/dim]")
-    answers = []
-    for idx, q_txt in enumerate(q_list, start=1):
-        ui.console.print(f"  [bold {theme['primary']}]{idx}.[/] {escape(q_txt)}")
-        try:
-            ans = input(f"     Answer {idx}: ").strip()
-        except EOFError:
-            ans = ""
-        answers.append((q_txt, ans or "(skipped / use safe default)"))
+    with _paused_live_status():
+        ui.console.print(f"\n[bold {theme['accent']}]? Clarifying Question{'s' if len(q_list) > 1 else ''}[/] [dim](press Enter to skip/use default)[/dim]")
+        answers = []
+        for idx, q_txt in enumerate(q_list, start=1):
+            ui.console.print(f"  [bold {theme['primary']}]{idx}.[/] {escape(q_txt)}")
+            try:
+                ans = input(f"     Answer {idx}: ").strip()
+            except EOFError:
+                ans = ""
+            answers.append((q_txt, ans or "(skipped / use safe default)"))
 
     out_lines = ["User Answers:"]
     for idx, (q_txt, ans) in enumerate(answers, start=1):

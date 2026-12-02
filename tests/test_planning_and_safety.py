@@ -841,6 +841,87 @@ Download from https://github.com/org/vpn/releases/download/v1/bad.deb
             mock_live3.assert_not_called()
         self.assertTrue(res3["ok"], msg=res3["errors"])
 
+    def test_allow_outside_workspace_setting_and_tilde_expansion(self):
+        with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as outside_dir:
+            ws_path = Path(ws_dir)
+            outside_path = Path(outside_dir) / "sub" / "ext.json"
+            old_ws = config.WORKSPACE_ROOT
+            old_allow = config.ALLOW_OUTSIDE_WORKSPACE
+            old_home = os.environ.get("HOME")
+            try:
+                config.WORKSPACE_ROOT = str(ws_path)
+                config.ALLOW_OUTSIDE_WORKSPACE = False
+                os.environ["HOME"] = outside_dir
+
+                # Disabled by default: outside paths and ~/... are blocked
+                self.assertTrue(safety.resolve_in_workspace(str(outside_path)).startswith("[ERROR]"))
+                self.assertTrue(safety.resolve_in_workspace("~/sub/ext.json").startswith("[ERROR]"))
+                mem = memory.ProjectMemory(ws_path)
+                self.assertIn("OUTSIDE WORKSPACE ACCESS: DISABLED", agent_loop.build_system_prompt(mem, config={"allow_outside_workspace": False}))
+
+                # Enabled via config: ~/... expands and resolves cleanly
+                config.ALLOW_OUTSIDE_WORKSPACE = True
+                resolved_tilde = safety.resolve_in_workspace("~/sub/ext.json")
+                self.assertEqual(resolved_tilde, str(outside_path.resolve()))
+                self.assertIn("OUTSIDE WORKSPACE ACCESS: ENABLED", agent_loop.build_system_prompt(mem, config={"allow_outside_workspace": True}))
+
+                # Reset flag and verify run_agent_loop applies config["allow_outside_workspace"] = True dynamically
+                config.ALLOW_OUTSIDE_WORKSPACE = False
+                ckpt = memory.CheckpointManager(str(ws_path))
+                cfg = dict(config.DEFAULT_CONFIG, api_key="nvapi-test", stream=False, allow_outside_workspace=True)
+                trk = api.TokenTracker(str(ws_path), cfg)
+                steps = iter([
+                    {
+                        "choices": [{"message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "w_ext_1",
+                                "type": "function",
+                                "function": {"name": "write_file", "arguments": json.dumps({
+                                    "path": "~/sub/ext.json",
+                                    "content": '{"mcp_servers": {}}\n',
+                                })},
+                            }],
+                        }}],
+                        "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
+                    },
+                    {
+                        "choices": [{"message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "c_ext_1",
+                                "type": "function",
+                                "function": {"name": "run_command", "arguments": json.dumps({"command": "true"})},
+                            }],
+                        }}],
+                        "usage": {"prompt_tokens": 25, "completion_tokens": 10, "total_tokens": 35},
+                    },
+                    {
+                        "choices": [{"message": {
+                            "role": "assistant",
+                            "content": "Updated external config cleanly.",
+                            "tool_calls": None,
+                        }}],
+                        "usage": {"prompt_tokens": 30, "completion_tokens": 8, "total_tokens": 38},
+                    },
+                ])
+                with mock.patch.object(api, "call_nvidia_api", side_effect=lambda *a, **kw: next(steps)):
+                    msgs = agent_loop.run_agent_loop("write ~/sub/ext.json", cfg, mem, ckpt, trk, max_iterations=5)
+                self.assertTrue(outside_path.exists())
+                self.assertEqual(json.loads(outside_path.read_text(encoding="utf-8")), {"mcp_servers": {}})
+                self.assertIn("Updated external config cleanly.", msgs[-1]["content"])
+                # Previous global state restored on exit
+                self.assertFalse(config.ALLOW_OUTSIDE_WORKSPACE)
+            finally:
+                if old_home is None:
+                    os.environ.pop("HOME", None)
+                else:
+                    os.environ["HOME"] = old_home
+                config.WORKSPACE_ROOT = old_ws
+                config.ALLOW_OUTSIDE_WORKSPACE = old_allow
+
 
 if __name__ == "__main__":
     unittest.main()

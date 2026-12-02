@@ -115,6 +115,42 @@ class ChatSessionManagerTests(unittest.TestCase):
             self.assertEqual(len(loaded_after_clear), 1)
             self.assertEqual(loaded_after_clear[0]["role"], "system")
 
+    def test_truncation_syncs_history_and_pins_original_task_across_reload_and_continue(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ws = Path(tmpdir)
+            mem = memory.ProjectMemory(ws)
+            mgr = ChatSessionManager(ws)
+
+            history = [{"role": "system", "content": "sys"}]
+            history.append({"role": "user", "content": "Reverse engineer PairIP protection in decoded_apk"})
+            history.append({"role": "assistant", "content": "Starting analysis"})
+            for i in range(84):
+                history.append({"role": "user" if i % 2 == 0 else "assistant", "content": f"step-{i}"})
+
+            buf = io.StringIO()
+            test_console = ui.Console(file=buf, force_terminal=False, width=140)
+            with mock.patch.object(ui, "console", test_console), \
+                 mock.patch.object(memory.sys.stdin, "isatty", return_value=True), \
+                 mock.patch("builtins.input", return_value="n"):
+                mgr.save_session(history, str(ws))
+
+            # In-memory history is trimmed to match saved limit (1 system + 80 convo)
+            # so calling save_session again does not re-trigger truncation/prompt.
+            self.assertEqual(len(history), 81)
+            self.assertIn("Reverse engineer PairIP protection in decoded_apk", history[0]["content"])
+
+            buf2 = io.StringIO()
+            test_console2 = ui.Console(file=buf2, force_terminal=False, width=140)
+            with mock.patch.object(ui, "console", test_console2), \
+                 mock.patch.object(memory.sys.stdin, "isatty", return_value=False):
+                mgr.save_session(history, str(ws))
+            self.assertNotIn("Session truncated", buf2.getvalue())
+
+            # Reloading session in a fresh process still preserves original task in system prompt
+            loaded, _, _ = mgr.load_session(str(ws), mem)
+            self.assertIn("[PINNED ORIGINAL TASK]", loaded[0]["content"])
+            self.assertIn("Reverse engineer PairIP protection in decoded_apk", loaded[0]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

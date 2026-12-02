@@ -52,7 +52,7 @@ def is_bug_report_target(path, content):
 
 def _normalize_ws_rel(path_str, ws_root):
     """Normalizes a workspace file path (relative or absolute) to POSIX relative path."""
-    s = str(path_str).strip()
+    s = os.path.expanduser(str(path_str).strip())
     ws = Path(ws_root).resolve()
     try:
         p = Path(s) if os.path.isabs(s) else (ws / s)

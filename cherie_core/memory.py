@@ -279,6 +279,35 @@ class ProjectMemory:
 # =====================================================================
 # Workspace-Scoped Persistent Conversation Manager
 # =====================================================================
+_PINNED_TASK_MARKER = "[PINNED ORIGINAL TASK]"
+_NON_TASK_INPUTS = frozenset({
+    "continue", "cont", "proceed", "keep going", "c", "resume", "go on", "run",
+    "[earlier context compacted]",
+})
+
+
+def _extract_active_goal(messages, existing_goal=""):
+    """Extract or preserve the initial substantive user task for session continuity."""
+    goal = (existing_goal or "").strip()
+    if goal:
+        return goal
+    for m in messages:
+        if m.get("role") == "system":
+            sc = str(m.get("content") or "")
+            if _PINNED_TASK_MARKER in sc:
+                pinned = sc.split(_PINNED_TASK_MARKER, 1)[1].strip()
+                if pinned:
+                    return pinned
+            continue
+        if m.get("role") != "user":
+            continue
+        txt = str(m.get("content") or "").strip()
+        if not txt or txt.lower() in _NON_TASK_INPUTS or txt.startswith("Continue executing the task immediately."):
+            continue
+        return txt[:1500]
+    return ""
+
+
 class ChatSessionManager:
     def __init__(self, workspace=None, cfg=None):
         self.workspace = Path(workspace or os.getcwd()).resolve()
@@ -317,6 +346,9 @@ class ChatSessionManager:
             user_turns = sum(1 for m in convo if m.get("role") == "user")
             if not convo or user_turns == 0:
                 return [system_msg], last_workspace, 0
+            active_goal = _extract_active_goal(convo, existing_goal=data.get("active_goal", ""))
+            if active_goal and _PINNED_TASK_MARKER not in system_msg["content"]:
+                system_msg["content"] += f"\n\n{_PINNED_TASK_MARKER}\n{active_goal}"
             history = [system_msg] + convo
             
             # FEATURE B: Context Window Token Guard (Step 5)
@@ -382,14 +414,31 @@ class ChatSessionManager:
                         export_file.write_text(json.dumps(export_data, indent=2), encoding="utf-8")
                         ui.console.print(f"[bold green][OK] Exported full conversation ({total} messages) to {export_file}[/bold green]")
 
+            prev_goal = ""
+            if self.session_path.exists():
+                try:
+                    prev_data = json.loads(self.session_path.read_text(encoding="utf-8"))
+                    prev_goal = prev_data.get("active_goal", "") or ""
+                except Exception:
+                    prev_goal = ""
+            active_goal = _extract_active_goal(history, existing_goal=prev_goal)
+
+            kept_convo = convo[-max_msgs:]
             data = {
                 "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "workspace": ws_str,
                 "project_name": self.workspace.name,
-                "messages": convo[-max_msgs:]
+                "active_goal": active_goal,
+                "messages": kept_convo
             }
             self.session_path.parent.mkdir(parents=True, exist_ok=True)
             self.session_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+            if total > max_msgs:
+                sys_msgs = [m for m in history if m.get("role") == "system"][:1]
+                if sys_msgs and active_goal and _PINNED_TASK_MARKER not in str(sys_msgs[0].get("content") or ""):
+                    sys_msgs[0]["content"] = f"{sys_msgs[0].get('content', '')}\n\n{_PINNED_TASK_MARKER}\n{active_goal}"
+                history[:] = sys_msgs + kept_convo
         except Exception:
             pass
 
